@@ -58,7 +58,7 @@ export async function getOverview(days: RangeDays) {
       dateRanges: [current, previous],
       dimensions: [{ name: "eventName" }],
       metrics: [{ name: "eventCount" }],
-      dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: ["whatsapp_click", "generate_lead"] } } },
+      dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: ["whatsapp_click", "generate_lead", "download_request"] } } },
     }),
   ]);
 
@@ -74,6 +74,7 @@ export async function getOverview(days: RangeDays) {
   const conversions = {
     whatsapp: { value: eventValue("whatsapp_click", "current"), previous: eventValue("whatsapp_click", "previous") },
     leads: { value: eventValue("generate_lead", "current"), previous: eventValue("generate_lead", "previous") },
+    downloads: { value: eventValue("download_request", "current"), previous: eventValue("download_request", "previous") },
   };
 
   const asBreakdown = (r: Report): Breakdown => rows(r).map((x) => ({ label: x.dims[0] || "(tidak diketahui)", value: x.values[0] }));

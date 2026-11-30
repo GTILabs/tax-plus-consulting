@@ -91,7 +91,8 @@ export function DownloadForm({
         setStatus({ kind: "error", message: json.error ?? "Gagal mengirim. Coba lagi sebentar lagi." });
         return;
       }
-      trackEvent("generate_lead", { file: slug });
+      // Its own event, so the dashboard's "Form konsultasi terkirim" (generate_lead) keeps counting consultations only.
+      trackEvent("download_request", { file: slug });
       const name = String(form.get("name") ?? "").trim();
       const email = String(form.get("email") ?? "").trim();
       if (json.data.delivery === "direct") window.location.assign(json.data.url);

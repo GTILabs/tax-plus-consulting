@@ -10,18 +10,33 @@ import { createSign } from "node:crypto";
 
 type Credentials = { client_email: string; private_key: string };
 
-export function ga4Config() {
-  const propertyId = process.env.GA4_PROPERTY_ID?.replace(/^properties\//, "").trim();
-  const raw = process.env.GA4_CREDENTIALS?.trim();
-  if (!propertyId || !raw) return null;
-  try {
-    // Accept the JSON as is or base64-encoded (easier to paste into some env UIs).
-    const json = raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8");
-    const creds = JSON.parse(json) as Credentials;
-    return creds.client_email && creds.private_key ? { propertyId, creds } : null;
-  } catch {
-    return null;
+export type Ga4Check = "ok" | "missing" | "invalid";
+
+/** What the dashboard needs, checked one by one so the setup guide can say exactly what is wrong. */
+export function ga4Status() {
+  const propertyId = process.env.GA4_PROPERTY_ID?.replace(/^properties\//, "").trim() ?? "";
+  const raw = process.env.GA4_CREDENTIALS?.trim() ?? "";
+  let creds: Credentials | null = null;
+  if (raw) {
+    try {
+      // Accept the JSON as is or base64-encoded (easier to paste into some env UIs).
+      const parsed = JSON.parse(raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8")) as Partial<Credentials>;
+      if (parsed.client_email && parsed.private_key) creds = { client_email: parsed.client_email, private_key: parsed.private_key };
+    } catch {
+      creds = null;
+    }
   }
+  return {
+    propertyId: (!propertyId ? "missing" : /^\d+$/.test(propertyId) ? "ok" : "invalid") as Ga4Check,
+    credentials: (!raw ? "missing" : creds ? "ok" : "invalid") as Ga4Check,
+    measurementId: (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ? "ok" : "missing") as Ga4Check,
+    serviceAccount: creds?.client_email,
+    config: creds && /^\d+$/.test(propertyId) ? { propertyId, creds } : null,
+  };
+}
+
+export function ga4Config() {
+  return ga4Status().config;
 }
 
 let token: { value: string; expires: number } | undefined;

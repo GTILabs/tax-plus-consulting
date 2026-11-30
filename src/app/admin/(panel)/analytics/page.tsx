@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BarList } from "@/components/admin/analytics/BarList";
 import { TrendChart } from "@/components/admin/analytics/TrendChart";
 import { PageHead } from "@/components/admin/PageHead";
-import { ga4Config } from "@/lib/ga4/client";
+import { ga4Status, type Ga4Check } from "@/lib/ga4/client";
 import { getOverview, getRealtime, RANGES, type RangeDays } from "@/lib/ga4/reports";
 import { requireAdmin } from "@/modules/admin/session";
 
@@ -44,30 +44,46 @@ function Stat({ label, value, previous, format }: { label: string; value: number
   );
 }
 
-function SetupGuide() {
+const CHECK_LABEL: Record<Ga4Check, string> = { ok: "Sudah diisi", missing: "Belum diisi", invalid: "Isinya tidak valid" };
+
+function Check({ state }: { state: Ga4Check }) {
+  return <span className={state === "ok" ? "adm-pill on" : "adm-pill warn"}>{CHECK_LABEL[state]}</span>;
+}
+
+/** Shown until the GA4 Data API is connected: each variable with its state in this deployment. */
+function SetupGuide({ status }: { status: ReturnType<typeof ga4Status> }) {
+  const env = process.env.VERCEL_ENV === "production" ? "Production" : process.env.VERCEL_ENV === "preview" ? "Preview (situs dev)" : "lokal";
   return (
     <div className="adm-card adm-setup">
       <h2>Hubungkan Google Analytics</h2>
-      <p>Dasbor ini membaca data dari properti GA4 situs lewat Google Analytics Data API. Yang perlu diatur di Vercel:</p>
+      <p>
+        Dasbor ini membaca data dari properti GA4 situs lewat Google Analytics Data API. Status di deployment ini (<b>{env}</b>):
+      </p>
       <ol>
         <li>
-          <code>NEXT_PUBLIC_GA_MEASUREMENT_ID</code>: ID pengukuran web stream (format <code>G-XXXXXXXXXX</code>), untuk mulai merekam kunjungan.
+          <code>GA4_PROPERTY_ID</code> <Check state={status.propertyId} />: ID properti (angka saja) dari GA → Admin → Property details.
         </li>
         <li>
-          <code>GA4_PROPERTY_ID</code>: ID properti (angka) dari GA → Admin → Property details.
+          <code>GA4_CREDENTIALS</code> <Check state={status.credentials} />: isi file JSON kunci service account dari Google Cloud, dengan Google
+          Analytics Data API diaktifkan. Tambahkan email service account sebagai <b>Viewer</b> di GA → Admin → Property access management.
         </li>
         <li>
-          <code>GA4_CREDENTIALS</code>: isi file JSON kunci service account dari Google Cloud (Analytics Data API diaktifkan). Tambahkan email service account
-          sebagai <b>Viewer</b> di GA → Admin → Property access management.
+          <code>NEXT_PUBLIC_GA_MEASUREMENT_ID</code> <Check state={status.measurementId} />: ID pengukuran (<code>G-XXXXXXXXXX</code>) untuk
+          merekam kunjungan. Cukup di Production; situs dev sengaja tidak direkam.
         </li>
       </ol>
+      <p className="adm-muted">
+        Situs dev memakai properti GA4 yang sama dengan situs utama, jadi kedua variabel pertama perlu diisi untuk Production dan Preview. Setelah
+        diubah di Vercel, deploy ulang agar terbaca.
+      </p>
     </div>
   );
 }
 
 export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/analytics">) {
   await requireAdmin("analytics");
-  const config = ga4Config();
+  const status = ga4Status();
+  const config = status.config;
   const { hari } = await searchParams;
   const days = (Number(hari) in RANGES ? Number(hari) : 28) as RangeDays;
   const gaLink = config ? `https://analytics.google.com/analytics/web/#/p${config.propertyId}/reports/intelligenthome` : null;
@@ -81,7 +97,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
     } catch (e) {
       console.error("analytics", e);
       error = e instanceof Error && /PERMISSION_DENIED|403/.test(e.message)
-        ? "Service account belum punya akses ke properti GA4. Tambahkan emailnya sebagai Viewer di GA → Admin → Property access management."
+        ? `Service account ${status.serviceAccount ?? ""} belum punya akses ke properti GA4 ${config.propertyId}. Tambahkan emailnya sebagai Viewer di GA → Admin → Property access management, dan pastikan Google Analytics Data API aktif di project Google Cloud-nya.`
         : "Data Google Analytics tidak bisa dimuat. Coba muat ulang beberapa saat lagi.";
     }
   }
@@ -95,7 +111,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
           </a>
         )}
       </PageHead>
-      {!config && <SetupGuide />}
+      {!config && <SetupGuide status={status} />}
       {error && (
         <p className="adm-msg err" role="alert">
           {error}
@@ -122,6 +138,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
             ))}
             <Stat label="Klik WhatsApp" format={num.format} {...data.conversions.whatsapp} />
             <Stat label="Form konsultasi terkirim" format={num.format} {...data.conversions.leads} />
+            <Stat label="Formulir unduhan terkirim" format={num.format} {...data.conversions.downloads} />
           </div>
           <div className="adm-card" style={{ marginTop: 18 }}>
             <h2>Pengguna aktif per hari</h2>
