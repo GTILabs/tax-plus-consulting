@@ -114,6 +114,11 @@ export async function SiteFooter() {
             <span>Seluruh hak dilindungi</span>
             <span className="dot" />
             <Link href={routes.privacy}>Kebijakan Privasi</Link>
+            {/* Admin sign-in, kept out of the main menu at the client's request. */}
+            <span className="dot" />
+            <Link href={routes.adminLogin} prefetch={false} rel="nofollow">
+              Masuk admin
+            </Link>
             {/* Visit counter on the live site only, so staging visits are not counted. */}
             {indexable && <Histats />}
           </div>
