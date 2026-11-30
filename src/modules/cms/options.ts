@@ -1,7 +1,21 @@
 import "server-only";
 
-import type { Field, Option } from "./fields";
+import type { Field, Option, SelectField } from "./fields";
 import { readPublished } from "./repo";
+
+type Source = NonNullable<SelectField["optionsFrom"]>;
+
+async function optionsFor(source: Source): Promise<Option[]> {
+  if (source === "team") {
+    const team = await readPublished("team");
+    return [
+      { value: "", label: "Tim TaxPlus Consulting (tanpa nama)" },
+      ...team.map((p) => ({ value: p.name, label: `${p.name} (${p.role})` })),
+    ];
+  }
+  const services = await readPublished("services");
+  return [{ value: "", label: "Tidak ada" }, ...services.map((s) => ({ value: s.slug, label: s.name }))];
+}
 
 /**
  * Fills selects whose options come from another collection, for the admin form.
@@ -9,16 +23,14 @@ import { readPublished } from "./repo";
  * selectable, so opening and saving an entry never changes it silently.
  */
 export async function withLiveOptions<F extends readonly Field[]>(fields: F, data?: Record<string, unknown>): Promise<F> {
-  if (!fields.some((f) => f.type === "select" && f.optionsFrom)) return fields;
-  const team = await readPublished("team");
-  const teamOptions: Option[] = [
-    { value: "", label: "Tim TaxPlus Consulting (tanpa nama)" },
-    ...team.map((p) => ({ value: p.name, label: `${p.name} (${p.role})` })),
-  ];
+  const sources = [...new Set(fields.flatMap((f) => (f.type === "select" && f.optionsFrom ? [f.optionsFrom] : [])))];
+  if (sources.length === 0) return fields;
+  const loaded = new Map(await Promise.all(sources.map(async (s) => [s, await optionsFor(s)] as const)));
   return fields.map((f) => {
-    if (f.type !== "select" || f.optionsFrom !== "team") return f;
+    if (f.type !== "select" || !f.optionsFrom) return f;
+    const options = loaded.get(f.optionsFrom) ?? [];
     const current = String(data?.[f.name] ?? "");
-    const missing = current && !teamOptions.some((o) => o.value === current);
-    return { ...f, options: missing ? [...teamOptions, { value: current, label: `${current} (tidak ada di Tim)` }] : teamOptions };
+    const missing = current && !options.some((o) => o.value === current);
+    return { ...f, options: missing ? [...options, { value: current, label: `${current} (sudah tidak ada)` }] : options };
   }) as unknown as F;
 }

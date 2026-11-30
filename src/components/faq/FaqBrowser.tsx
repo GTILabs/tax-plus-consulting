@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useState } from "react";
 import { FaqList } from "@/components/sections/Faq";
-export type FaqCategory = { id: string; title: string; faqs: { question: string; answer: string }[] };
+export type FaqCategory = { id: string; title: string; sub?: string; faqs: { question: string; answer: string }[] };
 
 const normalize = (text: string) =>
   text
@@ -10,7 +10,7 @@ const normalize = (text: string) =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
 
-/** Category jump links, instant search and an accordion per category. */
+/** Category jump links, instant search and an accordion per category. Group ids are the page anchors. */
 export function FaqBrowser({ categories }: { categories: FaqCategory[] }) {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -64,6 +64,7 @@ export function FaqBrowser({ categories }: { categories: FaqCategory[] }) {
       {visible.map((c) => (
         <section key={`${c.id}-${deferredQuery}`} id={c.id} className="faqb-group" aria-labelledby={`${c.id}-title`}>
           <h2 id={`${c.id}-title`}>{c.title}</h2>
+          {c.sub && <p className="faqb-sub">{c.sub}</p>}
           <FaqList items={c.faqs} openFirst={false} />
         </section>
       ))}

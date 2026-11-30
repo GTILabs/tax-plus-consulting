@@ -3,8 +3,8 @@
 export type Role = "super_admin" | "admin" | "user";
 
 export const ROLES: { value: Role; label: string; description: string }[] = [
-  { value: "user", label: "User", description: "Menambah dan mengedit konten. Tidak bisa menghapus, membuka pengaturan, konsultasi, atau pengguna." },
-  { value: "admin", label: "Admin", description: "Semua konten, pengaturan situs, konsultasi masuk, analitik, dan menghapus akun ber-role User." },
+  { value: "user", label: "User", description: "Menambah dan mengedit konten. Tidak bisa menghapus, membuka pengaturan, konsultasi, unduhan masuk, atau pengguna." },
+  { value: "admin", label: "Admin", description: "Semua konten, pengaturan situs, konsultasi dan unduhan masuk, analitik, dan menghapus akun ber-role User." },
   { value: "super_admin", label: "Super admin", description: "Semua akses, termasuk mengundang dan mengatur pengguna." },
 ];
 

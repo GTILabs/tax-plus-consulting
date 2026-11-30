@@ -10,6 +10,7 @@ import { ARTICLE_AUTHOR, articleCardData, articleWhatsappMessage, relatedArticle
 import { getArticle, getArticleAuthor, getArticles, getSite, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 import { SITE_NAME, siteUrl } from "@/modules/content/site";
+import { resourcesForArticle } from "@/modules/resources/data";
 
 export async function generateStaticParams() {
   return (await getArticles()).map((a) => ({ slug: a.slug }));
@@ -40,7 +41,8 @@ export async function generateMetadata({ params }: PageProps<"/artikel/[slug]">)
 }
 
 export default async function ArticlePage({ params }: PageProps<"/artikel/[slug]">) {
-  const [article, all, site] = await Promise.all([getArticle((await params).slug), getArticles(), getSite()]);
+  const { slug } = await params;
+  const [article, all, site, downloads] = await Promise.all([getArticle(slug), getArticles(), getSite(), resourcesForArticle(slug)]);
   if (!article) notFound();
   const author = await getArticleAuthor(article.author);
   const organization = { "@type": "Organization", "@id": `${siteUrl}/#organization`, name: SITE_NAME, url: siteUrl };
@@ -122,6 +124,17 @@ export default async function ArticlePage({ params }: PageProps<"/artikel/[slug]
             Artikel ini bersifat informasi umum dan bukan pendapat hukum atas kasus tertentu. Ketentuan dapat berubah;
             hubungi kami untuk menilai situasi Anda.
           </p>
+          {downloads.length > 0 && (
+            <div className="rel-dl">
+              <h4>Unduhan terkait artikel ini</h4>
+              {downloads.map((r) => (
+                <Link key={r.slug} href={r.href}>
+                  {r.title}
+                  <span>{r.format} &rarr;</span>
+                </Link>
+              ))}
+            </div>
+          )}
           <div className="ar-cta">
             <div>
               <h4>Punya kasus serupa?</h4>

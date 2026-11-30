@@ -3,7 +3,7 @@ import "server-only";
 import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { cmsEntries, cmsSettings } from "@/lib/db/schema";
-import { collections, settings, type CollectionKey, type SettingsKey } from "./collections";
+import { collections, settings, type CollectionData, type CollectionKey, type SettingsKey } from "./collections";
 import { schemaFor } from "./fields";
 
 export const collectionTag = (key: CollectionKey) => `cms:${key}`;
@@ -54,17 +54,25 @@ export async function readEditedAt(key: CollectionKey) {
 }
 
 /** Published entries, parsed with the collection schema. Invalid rows are skipped and logged. */
-export async function readPublished(key: CollectionKey) {
+export async function readPublished<K extends CollectionKey>(key: K) {
+  return (await readEntries(key, false)).map((e) => e.data);
+}
+
+/**
+ * Entries with their status, parsed with the collection schema; drafts only when asked
+ * (the staging site shows drafts awaiting approval). Invalid rows are skipped and logged.
+ */
+export async function readEntries<K extends CollectionKey>(key: K, drafts: boolean) {
   const rows = await getDb()
-    .select({ id: cmsEntries.id, data: cmsEntries.data })
+    .select({ id: cmsEntries.id, status: cmsEntries.status, data: cmsEntries.data })
     .from(cmsEntries)
-    .where(and(eq(cmsEntries.collection, key), eq(cmsEntries.status, "published")))
+    .where(drafts ? eq(cmsEntries.collection, key) : and(eq(cmsEntries.collection, key), eq(cmsEntries.status, "published")))
     .orderBy(...orderFor(key));
   const schema = schemaFor(collections[key].fields);
   return rows.flatMap((row) => {
     const parsed = schema.safeParse(row.data);
     if (!parsed.success) console.error(`cms: skipped invalid ${key} entry ${row.id}`, parsed.error.issues[0]);
-    return parsed.success ? [parsed.data] : [];
+    return parsed.success ? [{ status: row.status, data: parsed.data as unknown as CollectionData<K> }] : [];
   });
 }
 

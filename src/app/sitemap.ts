@@ -3,17 +3,20 @@ import { getEditedAt } from "@/modules/cms/read";
 import { getArticles, getServices } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 import { siteUrl } from "@/modules/content/site";
+import { getResources } from "@/modules/resources/data";
 
 /**
  * lastmod only where a real date exists: the last CMS edit, or an article's publish date.
  * Static pages have no stored date, so they go without one rather than claim "today".
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [services, articles, servicesEdited, articlesEdited] = await Promise.all([
+  const [services, articles, resources, servicesEdited, articlesEdited, resourcesEdited] = await Promise.all([
     getServices(),
     getArticles(),
+    getResources(),
     getEditedAt("services"),
     getEditedAt("articles"),
+    getEditedAt("resources"),
   ]);
   const entry = (path: string, lastModified?: string) => ({ url: `${siteUrl}${path === "/" ? "" : path}`, lastModified });
   return [
@@ -26,6 +29,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry(routes.career),
     entry(routes.contact),
     entry(routes.faq),
+    ...(resources.length ? [entry(routes.resources)] : []),
+    ...resources.map((r) => entry(routes.resource(r.slug), resourcesEdited[r.slug])),
     entry(routes.forms),
     entry(routes.privacy),
   ];

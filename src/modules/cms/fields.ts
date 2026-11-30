@@ -27,7 +27,7 @@ export type DateField = Base & { type: "date" };
  * `optionsFrom` fills the options from another collection when the admin form opens
  * (see withLiveOptions); the stored value is then any string, checked against nothing.
  */
-export type SelectField = Base & { type: "select"; options: readonly Option[]; optionsFrom?: "team" };
+export type SelectField = Base & { type: "select"; options: readonly Option[]; optionsFrom?: "team" | "services" };
 export type BooleanField = Base & { type: "boolean" };
 export type ColorField = Base & { type: "color" };
 export type ImageField = Base & { type: "image" };

@@ -120,3 +120,60 @@ export function inviteEmail(d: { name: string; invitedBy: string; role: string; 
     text: `${intro}\n\n${d.activateUrl}`,
   };
 }
+
+/** Download link for a file from /unduhan, sent to the address the visitor entered. */
+export function downloadLinkEmail(d: { name: string; title: string; format: string; downloadUrl: string; expiresLabel: string; siteUrl: string; officeWhatsapp: string }) {
+  const first = d.name.split(" ")[0];
+  const intro = `Halo ${first}, terima kasih sudah mengunduh dari TaxPlus Consulting. Klik tombol di bawah untuk mengunduh file Anda.`;
+  const rows: Row[] = [
+    ["File", `${d.title} (${d.format})`],
+    ["Berlaku sampai", d.expiresLabel],
+  ];
+  return {
+    subject: `File Anda: ${d.title}`,
+    html: layout({
+      siteUrl: d.siteUrl,
+      heading: d.title,
+      intro,
+      rows,
+      button: { href: d.downloadUrl, label: `Unduh ${d.format}` },
+      footer: `Link ini pribadi dan berlaku sampai ${d.expiresLabel}; setelah itu, isi lagi formulirnya di situs. File ini contoh untuk membantu pekerjaan Anda, bukan pendapat profesional atas kasus tertentu. Butuh bantuan memakainya? WhatsApp ${d.officeWhatsapp}. Anda menerima email ini karena mengisi formulir unduhan di situs TaxPlus Consulting.`,
+    }),
+    text: `${intro}\n\n${rowsText(rows)}\n\nUnduh: ${d.downloadUrl}\n\nBantuan: WhatsApp ${d.officeWhatsapp}`,
+  };
+}
+
+/** Office notice for every download form sent. */
+export function downloadNotification(d: {
+  name: string;
+  email: string;
+  company?: string;
+  whatsapp?: string;
+  title: string;
+  consentNews: boolean;
+  delivery: string;
+  adminUrl: string;
+  siteUrl: string;
+}) {
+  const rows: Row[] = [
+    ["Nama", d.name],
+    ["Email", d.email],
+    ["Perusahaan", d.company],
+    ["WhatsApp", d.whatsapp],
+    ["File", d.title],
+    ["Mau info pajak via email", d.consentNews ? "Ya" : "Tidak"],
+    ["Pengiriman", d.delivery],
+  ];
+  return {
+    subject: `Unduhan baru: ${d.title} (${d.name})`,
+    html: layout({
+      siteUrl: d.siteUrl,
+      heading: "Unduhan baru",
+      intro: "Seseorang baru saja mengisi formulir unduhan di situs.",
+      rows,
+      button: { href: d.adminUrl, label: "Buka Unduhan masuk" },
+      footer: "Email otomatis dari situs TaxPlus Consulting. Balas email ini untuk langsung menjawab pengunduh.",
+    }),
+    text: `Unduhan baru\n\n${rowsText(rows)}\n\nUnduhan masuk: ${d.adminUrl}`,
+  };
+}

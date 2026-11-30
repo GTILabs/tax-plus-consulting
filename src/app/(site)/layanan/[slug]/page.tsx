@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { FaqList, faqJsonLd, JsonLd } from "@/components/sections/Faq";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { FlowSection } from "@/components/sections/FlowSection";
+import { ResourceCard, resourceCardData } from "@/components/resources/ResourceCard";
+import { resourcesForService } from "@/modules/resources/data";
 import { HeroButtons, Mark, PageHero } from "@/components/sections/PageHero";
 import { SectionHead } from "@/components/sections/SectionHead";
 import { OtherServices } from "@/components/sections/ServiceCards";
@@ -34,7 +36,8 @@ export async function generateMetadata({ params }: PageProps<"/layanan/[slug]">)
 }
 
 export default async function ServicePage({ params }: PageProps<"/layanan/[slug]">) {
-  const [service, site, { credentials }] = await Promise.all([getService((await params).slug), getSite(), getHome()]);
+  const { slug } = await params;
+  const [service, site, { credentials }, downloads] = await Promise.all([getService(slug), getSite(), getHome(), resourcesForService(slug)]);
   if (!service) notFound();
 
   const waMessage = serviceWhatsappMessage(service);
@@ -178,7 +181,21 @@ export default async function ServicePage({ params }: PageProps<"/layanan/[slug]
         </div>
       </section>
 
-      {/* 7. Layanan lainnya + pita CTA */}
+      {/* 7. Unduhan terkait (files linked to this service in the CMS) */}
+      {downloads.length > 0 && (
+        <section className="rel-res">
+          <div className="in">
+            <SectionHead title="Unduhan terkait" sub="Contoh formulir dan kertas kerja untuk layanan ini. Gratis, cukup isi nama dan email." />
+            <div className="res-grid">
+              {downloads.map((r) => (
+                <ResourceCard key={r.slug} r={resourceCardData(r)} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 8. Layanan lainnya + pita CTA */}
       <section className="soft">
         <div className="in">
           <SectionHead title="Layanan lainnya" sub="Butuh pendampingan di tahap lain? Kami siap." />

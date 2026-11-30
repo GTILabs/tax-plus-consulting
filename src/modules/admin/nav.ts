@@ -11,7 +11,12 @@ export function adminNav(role: Role): AdminNavGroup[] {
     {
       items: [
         { href: "/admin", label: "Dasbor", icon: "grid" },
-        ...(can(role, "consultations") ? [{ href: "/admin/consultations", label: "Konsultasi masuk", icon: "mail" as const }] : []),
+        ...(can(role, "consultations")
+          ? [
+              { href: "/admin/consultations", label: "Konsultasi masuk", icon: "mail" as const },
+              { href: "/admin/downloads", label: "Unduhan masuk", icon: "download" as const },
+            ]
+          : []),
         ...(can(role, "analytics") ? [{ href: "/admin/analytics", label: "Analitik", icon: "trend" as const }] : []),
       ],
     },

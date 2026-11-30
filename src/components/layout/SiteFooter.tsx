@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/ui/icons";
 import { getServices, getSite, telLink, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 import { indexable } from "@/modules/content/site";
+import { getResources } from "@/modules/resources/data";
 
 /** Cached so pages stay prerendered; refreshed with the default cache lifetime. */
 async function currentYear() {
@@ -14,7 +15,8 @@ async function currentYear() {
 }
 
 export async function SiteFooter() {
-  const [year, site, services] = await Promise.all([currentYear(), getSite(), getServices()]);
+  const [year, site, services, resources] = await Promise.all([currentYear(), getSite(), getServices(), getResources()]);
+  const kinds = new Set(resources.map((r) => r.kind));
   const { licenses } = site;
   const legalChips = [
     { label: "Izin Praktik A", value: licenses.practiceA },
@@ -44,6 +46,12 @@ export async function SiteFooter() {
                 {s.name}
               </Link>
             ))}
+          </div>
+          <div>
+            <h4>FAQ &amp; Unduhan</h4>
+            <Link href={routes.faq}>FAQ</Link>
+            {kinds.has("Formulir") && <Link href={`${routes.resources}#formulir`}>Formulir</Link>}
+            {kinds.has("Kertas kerja") && <Link href={`${routes.resources}#kertas-kerja`}>Kertas Kerja</Link>}
           </div>
           <div>
             <h4>Perusahaan</h4>

@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const consultationStatus = pgEnum("consultation_status", ["new", "contacted", "closed"]);
 
@@ -24,6 +24,42 @@ export const consultationRequests = pgTable(
 
 export type ConsultationRequest = typeof consultationRequests.$inferSelect;
 export type NewConsultationRequest = typeof consultationRequests.$inferInsert;
+
+export const downloadDelivery = pgEnum("download_delivery", ["email", "direct"]);
+export const downloadEmailStatus = pgEnum("download_email_status", ["sent", "failed", "skipped", "none"]);
+
+/**
+ * "Unduhan masuk": one row per download form sent on /unduhan/[slug]. The link in the
+ * email carries a random token; only its SHA-256 is stored, with the link's expiry.
+ */
+export const downloadRequests = pgTable(
+  "download_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Slug and title of the CMS "resources" entry at the time of the request. */
+    resourceSlug: text("resource_slug").notNull(),
+    resourceTitle: text("resource_title").notNull(),
+    name: text("name").notNull(),
+    /** Stored lowercase. */
+    email: text("email").notNull(),
+    company: text("company"),
+    whatsapp: text("whatsapp"),
+    /** Required consent to process the data to send the file. */
+    consentData: boolean("consent_data").notNull(),
+    /** Optional, separate consent to receive tax updates by email. */
+    consentNews: boolean("consent_news").notNull().default(false),
+    delivery: downloadDelivery("delivery").notNull(),
+    emailStatus: downloadEmailStatus("email_status").notNull().default("none"),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    downloadCount: integer("download_count").notNull().default(0),
+    firstDownloadAt: timestamp("first_download_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("download_requests_created_at_idx").on(t.createdAt), index("download_requests_email_idx").on(t.email)],
+);
+
+export type DownloadRequest = typeof downloadRequests.$inferSelect;
 
 export const adminRole = pgEnum("admin_role", ["super_admin", "admin", "user"]);
 

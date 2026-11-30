@@ -10,13 +10,16 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Sticky white header: logo left, menu right, "Masuk" (CMS login) and yellow "Konsultasi gratis" (WhatsApp). On phones the menu folds into "Menu". */
+/** Sticky white header: logo left, menu right, yellow "Konsultasi gratis" (WhatsApp). On phones the menu folds into "Menu". */
 export function SiteHeader({
   services,
   consultHref,
+  hasResources,
 }: {
   services: { slug: string; name: string; description: string }[];
   consultHref: string;
+  /** Without published files, "FAQ & Unduhan" leads to the FAQ only. */
+  hasResources: boolean;
 }) {
   const pathname = usePathname();
   // The mobile menu remembers the page it was opened on, so navigating closes it.
@@ -29,6 +32,14 @@ export function SiteHeader({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
+  const dropdowns = {
+    services: services.map((s) => ({ href: routes.service(s.slug), label: s.name, description: s.description })),
+    resources: [
+      { href: routes.faq, label: "FAQ", description: "Jawaban pertanyaan pajak yang sering diajukan" },
+      ...(hasResources ? [{ href: routes.resources, label: "Formulir & Kertas Kerja", description: "Unduh gratis, cukup isi nama dan email" }] : []),
+    ],
+  };
 
   return (
     <header className="site">
@@ -47,8 +58,10 @@ export function SiteHeader({
         </button>
         <nav className={open ? "main open" : "main"} id="nav" aria-label="Navigasi utama">
           {mainMenu.map((item) => {
+            const href = item.href === routes.resources && !hasResources ? routes.faq : item.href;
+            const active = [item.href, ...("also" in item ? item.also : [])].some((h) => isActive(pathname, h));
             const link = (
-              <Link key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined}>
+              <Link key={item.href} href={href} aria-current={active ? "page" : undefined}>
                 {item.label}
               </Link>
             );
@@ -57,23 +70,16 @@ export function SiteHeader({
               <div className="dd" key={item.href}>
                 {link}
                 <div className="dd-menu">
-                  {services.map((s) => (
-                    <Link key={s.slug} href={routes.service(s.slug)}>
-                      {s.name}
-                      <small>{s.description}</small>
+                  {dropdowns[item.dropdown].map((d) => (
+                    <Link key={d.href} href={d.href}>
+                      {d.label}
+                      <small>{d.description}</small>
                     </Link>
                   ))}
                 </div>
               </div>
             );
           })}
-          <Link className="login-top" href={routes.adminLogin} prefetch={false}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21a8 8 0 0 1 16 0" />
-            </svg>
-            Masuk
-          </Link>
           <a
             className="btn btn-gold cta-top"
             href={consultHref}

@@ -73,6 +73,8 @@ const seeds: { [K in CollectionKey]: Seed[] } = {
   jobs: company.jobOpenings.map((j) => ({ data: { ...j } })),
   sectors: company.sectors.map((s) => ({ data: { ...s, featured: !!s.featured } })),
   downloads: company.downloads.map((d) => ({ data: { ...d } })),
+  // The files go to Vercel Blob and start as drafts: see scripts/import-resources.ts.
+  resources: [],
   clientLogos: company.clientLogos.map((l) => ({ data: { name: l.name, logo: { src: l.src, width: l.width, height: l.height } } })),
 };
 
@@ -105,6 +107,7 @@ const settingSeeds: { [K in SettingsKey]: Record<string, unknown> } = {
   },
   about: { aboutPromises: company.aboutPromises, companyLegal: company.companyLegal },
   career: { careerPerks: company.careerPerks, recruitmentSteps: company.recruitmentSteps, applicationSubject: company.APPLICATION_SUBJECT },
+  resources: { delivery: "email", linkHours: 72 },
 };
 
 function validate(label: string, fields: Parameters<typeof schemaFor>[0], data: Record<string, unknown>) {

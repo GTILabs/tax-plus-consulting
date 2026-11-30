@@ -4,6 +4,7 @@ import { articleWhatsappMessage } from "@/modules/content/articles";
 import { getArticles, getServices, getSite, getTeam, serviceWhatsappMessage, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 import { SITE_NAME, siteUrl } from "@/modules/content/site";
+import { getResources } from "@/modules/resources/data";
 import { BackToTop } from "./BackToTop";
 import { GatePanels } from "./GatePanels";
 import { SiteFooter } from "./SiteFooter";
@@ -17,7 +18,7 @@ const AREA_SERVED = ["Kota Bandung", "Kabupaten Bandung", "Kabupaten Bandung Bar
 
 /** Header, footer, photo panels and floating buttons around every public page (also the 404). */
 export async function SiteShell({ children }: { children: React.ReactNode }) {
-  const [site, services, articles, { pioneer }] = await Promise.all([getSite(), getServices(), getArticles(), getTeam()]);
+  const [site, services, articles, { pioneer }, resources] = await Promise.all([getSite(), getServices(), getArticles(), getTeam(), getResources()]);
   /** Opening WhatsApp message per page, so the floating button carries the page's context. */
   const waLinks: Record<string, string> = Object.fromEntries([
     ...services.map((s) => [routes.service(s.slug), waLink(site, serviceWhatsappMessage(s))]),
@@ -69,7 +70,9 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
     <>
       <JsonLd data={organization} />
       <GoogleAnalytics />
-      <SiteHeader services={services.map((s) => ({ slug: s.slug, name: s.name, description: s.subtitle }))} consultHref={waLink(site, site.messages.freeConsult)} />
+      <SiteHeader services={services.map((s) => ({ slug: s.slug, name: s.name, description: s.subtitle }))} consultHref={waLink(site, site.messages.freeConsult)}
+        hasResources={resources.length > 0}
+      />
       <main id="app">{children}</main>
       <GatePanels />
       <SiteFooter />

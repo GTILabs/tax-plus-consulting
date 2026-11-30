@@ -204,6 +204,9 @@ export default async function HomePage() {
           <div className="faq-col">
             <h3>Pertanyaan yang sering diajukan</h3>
             <FaqList items={homeFaqs} />
+            <Link className="faq-more" href={routes.faq}>
+              Lihat semua FAQ &rarr;
+            </Link>
           </div>
         </div>
       </section>

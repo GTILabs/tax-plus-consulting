@@ -21,17 +21,18 @@ function FlowPills() {
   );
 }
 
-/** Numbered steps on a yellow band. */
-export function FlowSteps({ steps, icons = false }: { steps: Step[]; icons?: boolean }) {
+/** Numbered steps on a yellow band; `icons` shows the default step icons or the ones given; `compact` is the narrower three-column version. */
+export function FlowSteps({ steps, icons = false, compact = false }: { steps: Step[]; icons?: boolean | IconName[]; compact?: boolean }) {
+  const iconNames = icons === true ? STEP_ICONS : icons || [];
   return (
-    <ol className="fsteps" style={{ "--n": steps.length } as React.CSSProperties}>
+    <ol className={compact ? "fsteps f3" : "fsteps"} style={{ "--n": steps.length } as React.CSSProperties}>
       {steps.map((s, i) => (
         <li key={s.title}>
           <span className="fnum">{i + 1}</span>
           <div className="fcard">
-            {icons && STEP_ICONS[i] && (
+            {iconNames[i] && (
               <span className="fi">
-                <Icon name={STEP_ICONS[i]} size={30} strokeWidth={1.8} />
+                <Icon name={iconNames[i]} size={30} strokeWidth={1.8} />
               </span>
             )}
             <b>{s.title}</b>
