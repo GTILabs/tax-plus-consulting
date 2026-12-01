@@ -29,6 +29,8 @@ export default async function FaqPage() {
       <JsonLd data={faqJsonLd(groups.flatMap((g) => g.faqs))} />
       <PageHero
         crumbs={[{ label: "FAQ & Unduhan" }, { label: "FAQ" }]}
+        photo="/images/photos/faq-hero.webp"
+        photoPosition="50% 40%"
         kicker="FAQ"
         title={
           <>

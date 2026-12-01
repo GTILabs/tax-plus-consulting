@@ -25,6 +25,8 @@ export default async function ResourcesPage() {
     <>
       <PageHero
         crumbs={[{ label: "FAQ & Unduhan" }, { label: "Formulir & Kertas Kerja" }]}
+        photo="/images/photos/faq-hero.webp"
+        photoPosition="50% 40%"
         kicker="Unduhan"
         title={
           <>
