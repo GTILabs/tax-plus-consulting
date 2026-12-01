@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { deleteEntry, saveEntry, saveSettings, type SaveResult } from "@/modules/cms/actions";
 import type { Field } from "@/modules/cms/fields";
 import { FieldInput, type Errors } from "./FieldInput";
+import { SeoBadge, SeoPanel, useSeoChecks, type SeoContext } from "./SeoPanel";
 
 type Data = Record<string, unknown>;
 
@@ -41,7 +42,9 @@ function useEditorState(initial: Data) {
 function Fields({ fields, data, set, errors }: { fields: readonly Field[]; data: Data; set: (n: string, v: unknown) => void; errors: Errors }) {
   return (
     <div className="adm-card adm-form">
-      {fields.map((f) => (
+      {fields
+        .filter((f) => !f.group)
+        .map((f) => (
         <FieldInput key={f.name} field={f} value={data[f.name]} path={f.name} errors={errors} onChange={(v) => set(f.name, v)} />
       ))}
     </div>
@@ -55,6 +58,7 @@ export function EntryEditor({
   drafts,
   canDelete,
   initial,
+  seo,
 }: {
   collection: string;
   singular: string;
@@ -62,12 +66,16 @@ export function EntryEditor({
   drafts: boolean;
   canDelete: boolean;
   initial: { id: string | null; data: Data; status: "draft" | "published" };
+  /** Articles only: shows the SEO panel under the form. */
+  seo?: SeoContext;
 }) {
   const router = useRouter();
   const state = useEditorState(initial.data);
   const [status, setStatus] = useState(initial.status);
   const [pending, start] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const checks = useSeoChecks(state.data, seo);
+  const seoFields = fields.filter((f) => f.group === "seo");
 
   const save = (nextStatus = status) =>
     start(async () => {
@@ -95,6 +103,9 @@ export function EntryEditor({
       }}
     >
       <Fields fields={fields} data={state.data} set={state.set} errors={state.errors} />
+      {seo && seoFields.length > 0 && (
+        <SeoPanel fields={seoFields} data={state.data} set={state.set} errors={state.errors} checks={checks} siteUrl={seo.siteUrl} />
+      )}
       <div className="adm-savebar">
         {state.message && (
           <p className={`adm-msg ${state.message.kind}`} role={state.message.kind === "err" ? "alert" : "status"}>
@@ -102,6 +113,7 @@ export function EntryEditor({
           </p>
         )}
         {!state.message && state.dirty && <span className="adm-muted adm-dirty">Ada perubahan yang belum disimpan</span>}
+        {checks && <SeoBadge checks={checks} />}
         {initial.id &&
           canDelete &&
           (confirmDelete ? (

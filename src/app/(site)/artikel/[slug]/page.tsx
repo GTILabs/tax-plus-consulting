@@ -9,6 +9,7 @@ import { formatArticleDate } from "@/modules/content/article-meta";
 import { ARTICLE_AUTHOR, articleCardData, articleWhatsappMessage, relatedArticles } from "@/modules/content/articles";
 import { getArticle, getArticleAuthor, getArticles, getSite, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
+import { articleSearchDescription, articleSearchTitle } from "@/modules/content/seo";
 import { SITE_NAME, siteUrl } from "@/modules/content/site";
 import { resourcesForArticle } from "@/modules/resources/data";
 
@@ -24,14 +25,15 @@ export async function generateMetadata({ params }: PageProps<"/artikel/[slug]">)
   if (!article) return {};
   const author = await getArticleAuthor(article.author);
   const image = { url: article.cover.src, width: article.cover.width, height: article.cover.height, alt: article.title };
+  const description = articleSearchDescription(article);
   return {
-    title: article.title,
-    description: article.excerpt,
+    title: { absolute: articleSearchTitle(article) },
+    description,
     alternates: { canonical: routes.article(article.slug) },
     openGraph: {
       type: "article",
-      title: article.title,
-      description: article.excerpt,
+      title: article.seoTitle || article.title,
+      description,
       publishedTime: article.publishedAt,
       authors: [author?.name ?? ARTICLE_AUTHOR],
       images: [image],
@@ -51,8 +53,9 @@ export default async function ArticlePage({ params }: PageProps<"/artikel/[slug]
     "@context": "https://schema.org",
     "@type": "Article",
     headline: article.title,
-    description: article.excerpt,
+    description: articleSearchDescription(article),
     datePublished: article.publishedAt,
+    ...(article.focusKeyword && { keywords: [article.focusKeyword, ...(article.relatedKeywords ?? [])].join(", ") }),
     image: absolute(article.cover.src),
     author: author
       ? {

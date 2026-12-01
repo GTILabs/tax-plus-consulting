@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db";
 import { cmsEntries, cmsSettings } from "@/lib/db/schema";
 import { requireAdmin } from "@/modules/admin/session";
 import { collections, isCollectionKey, isSettingsKey, settings } from "./collections";
-import { MAX_UPLOAD_BYTES, schemaFor, type FileValue } from "./fields";
+import { MAX_UPLOAD_BYTES, schemaFor, type Field, type FileValue } from "./fields";
 import { collectionTag, listEntries, settingsTag } from "./repo";
 import { sanitizeData } from "./sanitize";
 
@@ -42,6 +42,16 @@ export async function saveEntry(input: { collection: string; id: string | null; 
     if (!SLUG.test(slug)) return invalid({ [def.slugField]: "Gunakan huruf kecil, angka, dan tanda hubung saja." });
   }
   const status = "drafts" in def && def.drafts ? input.status : "published";
+  if (status === "published") {
+    const missing = (def.fields as readonly Field[]).filter((f) => f.requiredToPublish && !String(data[f.name] ?? "").trim());
+    if (missing.length) {
+      return {
+        ok: false,
+        error: `${missing.map((f) => f.label).join(", ")} wajib diisi sebelum terbit. Simpan sebagai draf bila belum siap.`,
+        fieldErrors: Object.fromEntries(missing.map((f) => [f.name, `${f.label} wajib diisi sebelum terbit`])),
+      };
+    }
+  }
   const db = getDb();
   try {
     if (input.id) {

@@ -7,6 +7,7 @@ import { publicUrlFor } from "@/modules/cms/admin-links";
 import { collections, isCollectionKey, type CollectionDef } from "@/modules/cms/collections";
 import { emptyData } from "@/modules/cms/fields";
 import { withLiveOptions } from "@/modules/cms/options";
+import { seoContext } from "@/modules/cms/seo-context";
 import { getEntry } from "@/modules/cms/repo";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -43,6 +44,7 @@ export default async function EditEntryPage({ params, searchParams }: PageProps<
         drafts={!!def.drafts}
         canDelete={can(admin.role, "content.delete")}
         initial={{ id: entry.id, data, status: entry.status }}
+        seo={collection === "articles" ? await seoContext(entry.id) : undefined}
       />
     </>
   );

@@ -2,12 +2,49 @@
 import sanitizeHtml from "sanitize-html";
 import type { Field } from "./fields";
 
+const BLOCKS = ["p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote"];
+const ALIGN = { "text-align": [/^(left|right|center|justify)$/] };
+
 /* What the article stylesheet knows how to render (see .ar-body in site.css). */
 const options: sanitizeHtml.IOptions = {
-  allowedTags: ["p", "h2", "h3", "h4", "b", "strong", "i", "em", "u", "s", "a", "br", "ul", "ol", "li", "blockquote", "div", "table", "thead", "tbody", "tr", "th", "td", "hr"],
-  allowedAttributes: { a: ["href", "target", "rel"], div: ["class"], table: ["class"], th: ["colspan", "rowspan"], td: ["colspan", "rowspan"] },
+  allowedTags: [
+    ...BLOCKS,
+    "b",
+    "strong",
+    "i",
+    "em",
+    "u",
+    "s",
+    "a",
+    "br",
+    "ul",
+    "ol",
+    "div",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "hr",
+    "figure",
+    "figcaption",
+    "img",
+  ],
+  allowedAttributes: {
+    ...Object.fromEntries(BLOCKS.map((t) => [t, ["style"]])),
+    a: ["href", "target", "rel"],
+    div: ["class"],
+    table: ["class"],
+    th: ["colspan", "rowspan"],
+    td: ["colspan", "rowspan"],
+    // An image without alt is "not described yet"; alt="" + role="presentation" marks a decorative one.
+    img: ["src", "alt", "width", "height", "role"],
+  },
+  allowedStyles: Object.fromEntries(BLOCKS.map((t) => [t, ALIGN])),
   allowedClasses: { div: ["ar-box"], table: ["ar-tbl"] },
   allowedSchemes: ["http", "https", "mailto", "tel"],
+  allowedSchemesByTag: { img: ["https"] },
   transformTags: {
     // External links open in a new tab; internal ones stay as plain links.
     a: (tagName, attribs) => {
@@ -15,8 +52,18 @@ const options: sanitizeHtml.IOptions = {
       const attrs: sanitizeHtml.Attributes = /^https?:/.test(href) ? { href, target: "_blank", rel: "noopener noreferrer" } : { href };
       return { tagName, attribs: attrs };
     },
+    img: (tagName, attribs) => {
+      const attrs: sanitizeHtml.Attributes = { src: attribs.src ?? "" };
+      if (/^\d+$/.test(attribs.width ?? "")) attrs.width = attribs.width;
+      if (/^\d+$/.test(attribs.height ?? "")) attrs.height = attribs.height;
+      if (attribs.role === "presentation") Object.assign(attrs, { alt: "", role: "presentation" });
+      else if (attribs.alt?.trim()) attrs.alt = attribs.alt.trim();
+      return { tagName, attribs: attrs };
+    },
   },
-  exclusiveFilter: (frame) => ["p", "h2", "h3", "h4", "li"].includes(frame.tag) && !frame.text.trim() && !frame.mediaChildren.length,
+  exclusiveFilter: (frame) =>
+    (["p", "h1", "h2", "h3", "h4", "h5", "h6", "li"].includes(frame.tag) && !frame.text.trim() && !frame.mediaChildren.length) ||
+    (frame.tag === "img" && !frame.attribs.src),
 };
 
 export function sanitizeRichText(html: string) {

@@ -1,46 +1,121 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { outlineIssues, readDoc, readingMinutes } from "./seo-analysis";
+import { uploadImage } from "./uploads";
 
-type Action = "p" | "h3" | "bold" | "italic" | "ul" | "ol" | "link" | "box" | "clear";
+/** The format dropdown, as in the WordPress Classic Editor. */
+const FORMATS = [
+  { value: "p", label: "Paragraph" },
+  { value: "h1", label: "Heading 1" },
+  { value: "h2", label: "Heading 2" },
+  { value: "h3", label: "Heading 3" },
+  { value: "h4", label: "Heading 4" },
+  { value: "h5", label: "Heading 5" },
+  { value: "h6", label: "Heading 6" },
+] as const;
 
-const COMMANDS: { action: Action; label: string; title: string; className?: string }[] = [
-  { action: "p", label: "¶", title: "Paragraf" },
-  { action: "h3", label: "H", title: "Subjudul" },
-  { action: "bold", label: "B", title: "Tebal", className: "b" },
-  { action: "italic", label: "I", title: "Miring", className: "i" },
-  { action: "ul", label: "•", title: "Daftar berbutir" },
-  { action: "ol", label: "1.", title: "Daftar bernomor" },
-  { action: "link", label: "🔗", title: "Tautan" },
-  { action: "box", label: "▭", title: "Kotak catatan kuning" },
-  { action: "clear", label: "⌫", title: "Hapus format" },
+type Button = { cmd: string; label: string; title: string; className?: string };
+const GROUPS: Button[][] = [
+  [
+    { cmd: "bold", label: "B", title: "Tebal (Ctrl+B)", className: "b" },
+    { cmd: "italic", label: "I", title: "Miring (Ctrl+I)", className: "i" },
+    { cmd: "underline", label: "U", title: "Garis bawah (Ctrl+U)", className: "u" },
+  ],
+  [
+    { cmd: "insertUnorderedList", label: "•≡", title: "Daftar berbutir" },
+    { cmd: "insertOrderedList", label: "1≡", title: "Daftar bernomor" },
+    { cmd: "quote", label: "❝", title: "Kutipan (blockquote)" },
+  ],
+  [
+    { cmd: "justifyLeft", label: "⇤", title: "Rata kiri" },
+    { cmd: "justifyCenter", label: "↔", title: "Rata tengah" },
+    { cmd: "justifyRight", label: "⇥", title: "Rata kanan" },
+  ],
+  [
+    { cmd: "link", label: "🔗", title: "Sisipkan/ubah tautan" },
+    { cmd: "unlink", label: "🔗×", title: "Hapus tautan" },
+    { cmd: "image", label: "🖼", title: "Sisipkan gambar" },
+  ],
+  [
+    { cmd: "insertHorizontalRule", label: "―", title: "Garis horizontal" },
+    { cmd: "box", label: "▭", title: "Kotak catatan kuning" },
+    { cmd: "removeFormat", label: "⌫", title: "Hapus format" },
+  ],
+  [
+    { cmd: "undo", label: "↶", title: "Urungkan (Ctrl+Z)" },
+    { cmd: "redo", label: "↷", title: "Ulangi (Ctrl+Y)" },
+  ],
 ];
 
+const BLOCK_TAGS = new Set(["P", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "LI", "DIV", "FIGURE"]);
+
 /**
- * Lightweight WYSIWYG editor for article bodies. Produces the same HTML the
- * article page styles (.ar-body): paragraphs, subheadings, lists, links and the
- * yellow note box. The server sanitizes the result on save.
+ * Article body editor with a WordPress Classic Editor style toolbar: a Paragraph /
+ * Heading 1–6 dropdown that turns the current block into that HTML element, plus
+ * formatting buttons, images with alternative text, word count and a heading
+ * outline. Produces the HTML the article page styles (.ar-body); the server
+ * sanitizes it on save.
  */
 export function RichTextInput({ id, value, onChange, invalid }: { id: string; value: string; onChange: (html: string) => void; invalid?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState(false);
   const [link, setLink] = useState<string | null>(null);
-  const savedRange = useRef<Range | null>(null);
+  const [format, setFormat] = useState("p");
+  // The selected <img> lives in the editor DOM (a ref); `image` is what the panel shows.
+  const imageEl = useRef<HTMLImageElement | null>(null);
+  const [image, setImage] = useState<{ src: string; alt: string; decorative: boolean } | null>(null);
+  const isClient = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [showOutline, setShowOutline] = useState(false);
+  const lastRange = useRef<Range | null>(null);
+  const imageSeq = useRef(0);
 
   // Set the HTML only when it changes from outside (initial load, source mode), never while typing.
   useEffect(() => {
     if (ref.current && ref.current.innerHTML !== value) ref.current.innerHTML = value;
   }, [value, source]);
 
+  // Remember the cursor inside the editor and show its block in the dropdown, so the
+  // dropdown, link box and file picker (which take focus) still act on that block.
+  useEffect(() => {
+    const onSelection = () => {
+      const root = ref.current;
+      const sel = window.getSelection();
+      if (!root || !sel?.rangeCount || !root.contains(sel.anchorNode)) return;
+      lastRange.current = sel.getRangeAt(0).cloneRange();
+      let node: Node | null = sel.anchorNode;
+      while (node && node !== root && !(node instanceof HTMLElement && BLOCK_TAGS.has(node.tagName))) node = node.parentNode;
+      const tag = node instanceof HTMLElement && node !== root ? node.tagName.toLowerCase() : "p";
+      setFormat(/^h[1-6]$/.test(tag) ? tag : tag === "blockquote" ? "blockquote" : "p");
+    };
+    document.addEventListener("selectionchange", onSelection);
+    return () => document.removeEventListener("selectionchange", onSelection);
+  }, []);
+
   const emit = () => ref.current && onChange(ref.current.innerHTML);
-  const exec = (command: string, arg?: string) => {
+  const restore = () => {
     ref.current?.focus();
+    const sel = window.getSelection();
+    if (lastRange.current && sel && ref.current?.contains(lastRange.current.startContainer)) {
+      sel.removeAllRanges();
+      sel.addRange(lastRange.current);
+    }
+  };
+  const exec = (command: string, arg?: string) => {
+    restore();
     document.execCommand(command, false, arg);
     emit();
   };
 
   /** Wraps the block around the cursor in the note box, or unwraps it. */
   const toggleBox = () => {
+    restore();
     const root = ref.current;
     const sel = window.getSelection();
     if (!root || !sel?.rangeCount) return;
@@ -58,46 +133,138 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
     emit();
   };
 
-  const openLink = () => {
-    const sel = window.getSelection();
-    savedRange.current = sel?.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
-    setLink("https://");
-  };
   const applyLink = () => {
-    const sel = window.getSelection();
-    if (savedRange.current && sel) {
-      sel.removeAllRanges();
-      sel.addRange(savedRange.current);
-    }
     if (link && link !== "https://") exec("createLink", link);
     setLink(null);
   };
 
-  const run = (action: Action) => {
-    if (action === "p") exec("formatBlock", "<p>");
-    else if (action === "h3") exec("formatBlock", "<h3>");
-    else if (action === "bold") exec("bold");
-    else if (action === "italic") exec("italic");
-    else if (action === "ul") exec("insertUnorderedList");
-    else if (action === "ol") exec("insertOrderedList");
-    else if (action === "link") openLink();
-    else if (action === "box") toggleBox();
-    else exec("removeFormat");
+  const run = (cmd: string) => {
+    if (cmd === "link") setLink("https://");
+    else if (cmd === "image") fileRef.current?.click();
+    else if (cmd === "box") toggleBox();
+    else if (cmd === "quote") exec("formatBlock", format === "blockquote" ? "<p>" : "<blockquote>");
+    else exec(cmd);
+  };
+
+  const insertImage = async (file: File) => {
+    setUploading("Mengunggah gambar…");
+    try {
+      const img = await uploadImage(file);
+      const marker = `img-${(imageSeq.current += 1)}`;
+      // No alt yet on purpose: the panel below opens so the writer describes it.
+      exec("insertHTML", `<figure><img src="${img.src}" width="${img.width}" height="${img.height}" data-new="${marker}"></figure><p><br></p>`);
+      const el = ref.current?.querySelector<HTMLImageElement>(`img[data-new="${marker}"]`);
+      el?.removeAttribute("data-new");
+      emit();
+      if (el) selectImage(el);
+      setUploading(null);
+    } catch (e) {
+      setUploading(e instanceof Error ? e.message : "Gagal mengunggah gambar.");
+    }
+  };
+
+  const showImage = (img: HTMLImageElement) =>
+    setImage({ src: img.getAttribute("src") ?? "", alt: img.getAttribute("alt") ?? "", decorative: img.getAttribute("role") === "presentation" });
+  const selectImage = (img: HTMLImageElement) => {
+    imageEl.current = img;
+    showImage(img);
+  };
+  const closeImage = () => {
+    imageEl.current = null;
+    setImage(null);
+  };
+  const updateImage = (next: { alt?: string; decorative?: boolean }) => {
+    const img = imageEl.current;
+    if (!img) return;
+    if (next.decorative === true) {
+      img.setAttribute("role", "presentation");
+      img.setAttribute("alt", "");
+    } else if (next.decorative === false) {
+      img.removeAttribute("role");
+      img.removeAttribute("alt");
+    }
+    if (next.alt !== undefined) {
+      img.removeAttribute("role");
+      if (next.alt.trim()) img.setAttribute("alt", next.alt);
+      else img.removeAttribute("alt");
+      setImage((i) => i && { ...i, alt: next.alt!, decorative: false });
+    } else showImage(img);
+    emit();
+  };
+  const removeImage = () => {
+    const img = imageEl.current;
+    if (!img) return;
+    (img.closest("figure") ?? img).remove();
+    closeImage();
+    emit();
+  };
+
+  const doc = useMemo(() => (isClient ? readDoc(value) : null), [isClient, value]);
+  const issues = doc ? outlineIssues(doc) : [];
+  const jumpTo = (index: number) => {
+    const el = ref.current?.querySelectorAll("h1,h2,h3,h4,h5,h6")[index];
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
   };
 
   return (
     <div className={invalid ? "adm-rte invalid" : "adm-rte"}>
-      <div className="adm-rte-bar" role="toolbar" aria-label="Format teks">
-        {!source &&
-          COMMANDS.map((c) => (
-            <button key={c.action} type="button" title={c.title} aria-label={c.title} className={c.className} onMouseDown={(e) => e.preventDefault()} onClick={() => run(c.action)}>
-              {c.label}
-            </button>
-          ))}
-        <button type="button" className="src" aria-pressed={source} onClick={() => setSource((s) => !s)}>
-          {source ? "Kembali ke editor" : "HTML"}
+      <div className="adm-rte-tabs" role="tablist" aria-label="Mode editor">
+        <button type="button" role="tab" aria-selected={!source} onClick={() => setSource(false)}>
+          Visual
+        </button>
+        <button type="button" role="tab" aria-selected={source} onClick={() => setSource(true)}>
+          Teks (HTML)
         </button>
       </div>
+      {!source && (
+        <div className="adm-rte-bar" role="toolbar" aria-label="Format teks">
+          <select
+            className="adm-rte-format"
+            aria-label="Format paragraf"
+            value={format === "blockquote" ? "p" : format}
+            onChange={(e) => {
+              setFormat(e.target.value);
+              exec("formatBlock", `<${e.target.value}>`);
+            }}
+          >
+            {FORMATS.map((f) => (
+              <option key={f.value} value={f.value}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+          {GROUPS.map((group, i) => (
+            <span className="grp" key={i}>
+              {group.map((c) => (
+                <button
+                  key={c.cmd}
+                  type="button"
+                  title={c.title}
+                  aria-label={c.title}
+                  className={c.className}
+                  aria-pressed={c.cmd === "quote" ? format === "blockquote" : undefined}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => run(c.cmd)}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </span>
+          ))}
+        </div>
+      )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void insertImage(file);
+        }}
+      />
+      {uploading && <div className="adm-rte-note">{uploading}</div>}
       {link !== null && (
         <div className="adm-rte-link">
           <input
@@ -122,10 +289,89 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
           </button>
         </div>
       )}
+      {image && !source && (
+        <div className="adm-rte-img">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image.src} alt="" />
+          <div className="fields">
+            <label htmlFor={`${id}-alt`}>Alternative text</label>
+            <input
+              id={`${id}-alt`}
+              type="text"
+              value={image.alt}
+              disabled={image.decorative}
+              placeholder="Contoh: Ilustrasi perhitungan PPh 21 atas THR pada bulan pembayaran"
+              onChange={(e) => updateImage({ alt: e.target.value })}
+            />
+            <span className="hint">
+              Jelaskan isi atau fungsi gambar secara singkat dan alami. Masukkan keyword hanya bila memang relevan; jangan menumpuk kata kunci.
+            </span>
+            <label className="adm-check">
+              <input
+                type="checkbox"
+                checked={image.decorative}
+                onChange={(e) => updateImage({ decorative: e.target.checked })}
+              />
+              Gambar dekoratif (tidak membawa informasi, alt dikosongkan)
+            </label>
+          </div>
+          <div className="acts">
+            <button type="button" className="adm-btn ghost sm" onClick={closeImage}>
+              Selesai
+            </button>
+            <button type="button" className="adm-btn danger sm" onClick={removeImage}>
+              Hapus gambar
+            </button>
+          </div>
+        </div>
+      )}
       {source ? (
         <textarea id={id} className="adm-rte-src" value={value} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
       ) : (
-        <div id={id} ref={ref} className="adm-rte-area ar-body" contentEditable suppressContentEditableWarning onInput={emit} onBlur={emit} role="textbox" aria-multiline="true" />
+        <div
+          id={id}
+          ref={ref}
+          className="adm-rte-area ar-body"
+          contentEditable
+          suppressContentEditableWarning
+          onInput={emit}
+          onBlur={emit}
+          onClick={(e) => {
+            if (e.target instanceof HTMLImageElement) selectImage(e.target);
+          }}
+          role="textbox"
+          aria-multiline="true"
+        />
+      )}
+      <div className="adm-rte-foot">
+        <span>
+          Jumlah kata: <b>{doc?.words ?? 0}</b> · Estimasi baca: <b>{readingMinutes(doc?.words ?? 0)} menit</b>
+        </span>
+        <button type="button" className={issues.length ? "warn" : undefined} aria-expanded={showOutline} onClick={() => setShowOutline((s) => !s)}>
+          Outline{issues.length ? ` · ${issues.length} catatan` : ""} {showOutline ? "▴" : "▾"}
+        </button>
+      </div>
+      {showOutline && doc && (
+        <div className="adm-rte-outline">
+          {doc.headings.length === 0 ? (
+            <p className="adm-muted">Belum ada heading. Pilih Heading 2 di dropdown untuk membuat bagian utama.</p>
+          ) : (
+            <ol>
+              {doc.headings.map((h, i) => (
+                <li key={i} style={{ paddingLeft: (h.level - 1) * 16 }}>
+                  <button type="button" onClick={() => jumpTo(i)} disabled={source}>
+                    <span className="lvl">H{h.level}</span> {h.text || <i>(kosong)</i>}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          {issues.map((t) => (
+            <p key={t} className="adm-rte-warn">
+              ⚠ {t}
+            </p>
+          ))}
+        </div>
       )}
     </div>
   );

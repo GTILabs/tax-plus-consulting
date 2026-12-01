@@ -13,7 +13,16 @@ export type ImageValue = { src: string; width: number; height: number };
 export type FileValue = { url: string; name: string; sizeKb: number };
 export type Option = { value: string; label: string };
 
-type Base = { name: string; label: string; hint?: string; required?: boolean };
+type Base = {
+  name: string;
+  label: string;
+  hint?: string;
+  required?: boolean;
+  /** Required only to publish; a draft may leave it empty (checked in saveEntry). */
+  requiredToPublish?: boolean;
+  /** "seo" fields render in the SEO panel under the form instead of in the main card. */
+  group?: "seo";
+};
 
 export type TextField = Base & { type: "text"; placeholder?: string; max?: number };
 export type TextareaField = Base & { type: "textarea"; rows?: number; max?: number };

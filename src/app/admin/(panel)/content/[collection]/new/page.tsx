@@ -5,6 +5,7 @@ import { requireAdmin } from "@/modules/admin/session";
 import { collections, isCollectionKey, type CollectionDef } from "@/modules/cms/collections";
 import { emptyData } from "@/modules/cms/fields";
 import { withLiveOptions } from "@/modules/cms/options";
+import { seoContext } from "@/modules/cms/seo-context";
 
 export const metadata = { title: "Tambah" };
 
@@ -24,6 +25,7 @@ export default async function NewEntryPage({ params }: PageProps<"/admin/content
         drafts={!!def.drafts}
         canDelete={false}
         initial={{ id: null, data: emptyData(def.fields), status: def.drafts ? "draft" : "published" }}
+        seo={collection === "articles" ? await seoContext(null) : undefined}
       />
     </>
   );
