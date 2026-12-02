@@ -33,6 +33,7 @@ export function useSeoChecks(data: Data, seo: SeoContext | undefined): Check[] |
       relatedKeywords: Array.isArray(data.relatedKeywords) ? data.relatedKeywords.map(String) : [],
       body: str(data.body),
       hasCover: !!data.cover,
+      coverAlt: (data.cover as { alt?: string } | null)?.alt ?? "",
       others: seo.others,
       siteHost: new URL(seo.siteUrl).host,
     });

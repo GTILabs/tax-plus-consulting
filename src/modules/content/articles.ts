@@ -1,6 +1,6 @@
 import type { CollectionData } from "@/modules/cms/collections";
 
-export type ArticleCoverData = { src: string; width: number; height: number; background: string };
+export type ArticleCoverData = { src: string; width: number; height: number; alt?: string; background: string };
 
 export type Article = Omit<CollectionData<"articles">, "body" | "cover" | "coverBackground"> & {
   /** Sanitized HTML (src/modules/cms/sanitize.ts). */
@@ -16,6 +16,9 @@ const FALLBACK_COVER = { src: "/images/photos/office-front.jpg", width: 1400, he
 export function toArticle({ body, cover, coverBackground, ...rest }: CollectionData<"articles">): Article {
   return { ...rest, bodyHtml: body, cover: { ...(cover ?? FALLBACK_COVER), background: coverBackground || "var(--soft)" } };
 }
+
+/** Cover alt text: what the writer typed, else the title. */
+export const coverAlt = (article: { title: string; cover: { alt?: string } }) => article.cover.alt?.trim() || article.title;
 
 /** Same category first, then the newest from other categories. */
 export function relatedArticles(article: Article, all: Article[], count = 3) {

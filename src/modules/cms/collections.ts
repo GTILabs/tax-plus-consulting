@@ -127,7 +127,7 @@ export const collections = {
       },
       { type: "textarea", name: "excerpt", label: "Ringkasan", required: true, rows: 3, hint: "Dua kalimat, tampil di kartu artikel. Juga dipakai di Google bila Meta description kosong.", max: 400 },
       { type: "text", name: "legalBasis", label: "Dasar hukum" },
-      { type: "image", name: "cover", label: "Gambar sampul", hint: "Rasio 16:9, idealnya 1200×675. Juga dipakai saat tautan dibagikan." },
+      { type: "image", name: "cover", label: "Gambar sampul", alt: true, hint: "Rasio 16:9, idealnya 1200×675. Juga dipakai saat tautan dibagikan." },
       { type: "color", name: "coverBackground", label: "Warna latar sampul", hint: "Mengisi ruang kosong di kartu artikel utama." },
       { type: "richtext", name: "body", label: "Isi artikel", required: true },
       {

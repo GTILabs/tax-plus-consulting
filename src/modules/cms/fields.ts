@@ -9,7 +9,8 @@ import { z } from "zod";
 /** Uploads go through a Server Action; Vercel Functions accept request bodies up to 4.5 MB. */
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
-export type ImageValue = { src: string; width: number; height: number };
+/** `alt` only on image fields with `alt: true`: missing = not described yet, "" = decorative. */
+export type ImageValue = { src: string; width: number; height: number; alt?: string };
 export type FileValue = { url: string; name: string; sizeKb: number };
 export type Option = { value: string; label: string };
 
@@ -39,7 +40,8 @@ export type DateField = Base & { type: "date" };
 export type SelectField = Base & { type: "select"; options: readonly Option[]; optionsFrom?: "team" | "services" | "articleCategories" };
 export type BooleanField = Base & { type: "boolean" };
 export type ColorField = Base & { type: "color" };
-export type ImageField = Base & { type: "image" };
+/** `alt` adds an Alternative text input under the preview, stored with the image. */
+export type ImageField = Base & { type: "image"; alt?: boolean };
 export type FileField = Base & { type: "file"; accept?: string };
 export type ListField = Base & { type: "list"; itemLabel?: string };
 export type ObjectsField = Base & { type: "objects"; fields: readonly LeafField[]; itemLabel?: string; titleField?: string };
@@ -86,7 +88,12 @@ export type DataOf<S extends readonly Field[]> = { [F in S[number] as F["name"]]
 
 /* ---------- Validation ---------- */
 
-const imageSchema = z.object({ src: z.string().min(1), width: z.number().int().positive(), height: z.number().int().positive() });
+const imageSchema = z.object({
+  src: z.string().min(1),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  alt: z.string().trim().max(200, "Alternative text maksimal 200 karakter").optional(),
+});
 const fileSchema = z.object({ url: z.string().min(1), name: z.string(), sizeKb: z.number().nonnegative() });
 
 function fieldSchema(f: Field): z.ZodType {

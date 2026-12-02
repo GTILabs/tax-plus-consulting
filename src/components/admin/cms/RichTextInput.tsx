@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { listMediaImages, type MediaImage } from "@/modules/cms/actions";
 import { outlineIssues, readDoc, readingMinutes } from "./seo-analysis";
 import { uploadImage } from "./uploads";
 
@@ -20,7 +27,12 @@ const GROUPS: Button[][] = [
   [
     { cmd: "bold", label: "B", title: "Tebal (Ctrl+B)", className: "b" },
     { cmd: "italic", label: "I", title: "Miring (Ctrl+I)", className: "i" },
-    { cmd: "underline", label: "U", title: "Garis bawah (Ctrl+U)", className: "u" },
+    {
+      cmd: "underline",
+      label: "U",
+      title: "Garis bawah (Ctrl+U)",
+      className: "u",
+    },
   ],
   [
     { cmd: "insertUnorderedList", label: "•≡", title: "Daftar berbutir" },
@@ -48,7 +60,19 @@ const GROUPS: Button[][] = [
   ],
 ];
 
-const BLOCK_TAGS = new Set(["P", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "LI", "DIV", "FIGURE"]);
+const BLOCK_TAGS = new Set([
+  "P",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "BLOCKQUOTE",
+  "LI",
+  "DIV",
+  "FIGURE",
+]);
 
 /**
  * Article body editor with a WordPress Classic Editor style toolbar: a Paragraph /
@@ -57,7 +81,17 @@ const BLOCK_TAGS = new Set(["P", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE
  * outline. Produces the HTML the article page styles (.ar-body); the server
  * sanitizes it on save.
  */
-export function RichTextInput({ id, value, onChange, invalid }: { id: string; value: string; onChange: (html: string) => void; invalid?: boolean }) {
+export function RichTextInput({
+  id,
+  value,
+  onChange,
+  invalid,
+}: {
+  id: string;
+  value: string;
+  onChange: (html: string) => void;
+  invalid?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState(false);
@@ -65,7 +99,17 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
   const [format, setFormat] = useState("p");
   // The selected <img> lives in the editor DOM (a ref); `image` is what the panel shows.
   const imageEl = useRef<HTMLImageElement | null>(null);
-  const [image, setImage] = useState<{ src: string; alt: string; decorative: boolean } | null>(null);
+  const [image, setImage] = useState<{
+    src: string;
+    alt: string;
+    decorative: boolean;
+    caption: string;
+  } | null>(null);
+  // "Tambah Media" panel: upload a new picture or reuse one from the media library.
+  const [media, setMedia] = useState<{
+    images: MediaImage[] | null;
+    error?: string;
+  } | null>(null);
   const isClient = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -78,7 +122,8 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
 
   // Set the HTML only when it changes from outside (initial load, source mode), never while typing.
   useEffect(() => {
-    if (ref.current && ref.current.innerHTML !== value) ref.current.innerHTML = value;
+    if (ref.current && ref.current.innerHTML !== value)
+      ref.current.innerHTML = value;
   }, [value, source]);
 
   // Remember the cursor inside the editor and show its block in the dropdown, so the
@@ -90,9 +135,19 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
       if (!root || !sel?.rangeCount || !root.contains(sel.anchorNode)) return;
       lastRange.current = sel.getRangeAt(0).cloneRange();
       let node: Node | null = sel.anchorNode;
-      while (node && node !== root && !(node instanceof HTMLElement && BLOCK_TAGS.has(node.tagName))) node = node.parentNode;
-      const tag = node instanceof HTMLElement && node !== root ? node.tagName.toLowerCase() : "p";
-      setFormat(/^h[1-6]$/.test(tag) ? tag : tag === "blockquote" ? "blockquote" : "p");
+      while (
+        node &&
+        node !== root &&
+        !(node instanceof HTMLElement && BLOCK_TAGS.has(node.tagName))
+      )
+        node = node.parentNode;
+      const tag =
+        node instanceof HTMLElement && node !== root
+          ? node.tagName.toLowerCase()
+          : "p";
+      setFormat(
+        /^h[1-6]$/.test(tag) ? tag : tag === "blockquote" ? "blockquote" : "p",
+      );
     };
     document.addEventListener("selectionchange", onSelection);
     return () => document.removeEventListener("selectionchange", onSelection);
@@ -102,7 +157,11 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
   const restore = () => {
     ref.current?.focus();
     const sel = window.getSelection();
-    if (lastRange.current && sel && ref.current?.contains(lastRange.current.startContainer)) {
+    if (
+      lastRange.current &&
+      sel &&
+      ref.current?.contains(lastRange.current.startContainer)
+    ) {
       sel.removeAllRanges();
       sel.addRange(lastRange.current);
     }
@@ -128,7 +187,13 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
       const box = document.createElement("div");
       box.className = "ar-box";
       node.replaceWith(box);
-      box.append(node instanceof Text ? Object.assign(document.createElement("p"), { textContent: node.textContent }) : node);
+      box.append(
+        node instanceof Text
+          ? Object.assign(document.createElement("p"), {
+              textContent: node.textContent,
+            })
+          : node,
+      );
     }
     emit();
   };
@@ -140,31 +205,75 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
 
   const run = (cmd: string) => {
     if (cmd === "link") setLink("https://");
-    else if (cmd === "image") fileRef.current?.click();
+    else if (cmd === "image") openMedia();
     else if (cmd === "box") toggleBox();
-    else if (cmd === "quote") exec("formatBlock", format === "blockquote" ? "<p>" : "<blockquote>");
+    else if (cmd === "quote")
+      exec("formatBlock", format === "blockquote" ? "<p>" : "<blockquote>");
     else exec(cmd);
+  };
+
+  const openMedia = () => {
+    setMedia({ images: null });
+    listMediaImages()
+      .then((r) =>
+        setMedia(
+          (m) =>
+            m && (r.ok ? { images: r.images } : { images: [], error: r.error }),
+        ),
+      )
+      .catch(() =>
+        setMedia(
+          (m) => m && { images: [], error: "Pustaka media gagal dimuat." },
+        ),
+      );
+  };
+
+  /** Puts the picture at the cursor and opens its panel so the writer describes it (no alt yet on purpose). */
+  const placeImage = (img: { src: string; width: number; height: number }) => {
+    const marker = `img-${(imageSeq.current += 1)}`;
+    exec(
+      "insertHTML",
+      `<figure><img src="${encodeURI(img.src)}" width="${img.width}" height="${img.height}" data-new="${marker}"></figure><p><br></p>`,
+    );
+    const el = ref.current?.querySelector<HTMLImageElement>(
+      `img[data-new="${marker}"]`,
+    );
+    el?.removeAttribute("data-new");
+    emit();
+    setMedia(null);
+    if (el) selectImage(el);
   };
 
   const insertImage = async (file: File) => {
     setUploading("Mengunggah gambar…");
     try {
-      const img = await uploadImage(file);
-      const marker = `img-${(imageSeq.current += 1)}`;
-      // No alt yet on purpose: the panel below opens so the writer describes it.
-      exec("insertHTML", `<figure><img src="${img.src}" width="${img.width}" height="${img.height}" data-new="${marker}"></figure><p><br></p>`);
-      const el = ref.current?.querySelector<HTMLImageElement>(`img[data-new="${marker}"]`);
-      el?.removeAttribute("data-new");
-      emit();
-      if (el) selectImage(el);
+      placeImage(await uploadImage(file));
       setUploading(null);
     } catch (e) {
       setUploading(e instanceof Error ? e.message : "Gagal mengunggah gambar.");
     }
   };
 
+  const pickFromLibrary = (url: string) => {
+    const probe = new Image();
+    probe.onload = () =>
+      placeImage({
+        src: url,
+        width: probe.naturalWidth || 1200,
+        height: probe.naturalHeight || 675,
+      });
+    probe.onerror = () => setUploading("Gambar ini tidak bisa dimuat.");
+    probe.src = url;
+  };
+
   const showImage = (img: HTMLImageElement) =>
-    setImage({ src: img.getAttribute("src") ?? "", alt: img.getAttribute("alt") ?? "", decorative: img.getAttribute("role") === "presentation" });
+    setImage({
+      src: img.getAttribute("src") ?? "",
+      alt: img.getAttribute("alt") ?? "",
+      decorative: img.getAttribute("role") === "presentation",
+      caption:
+        img.closest("figure")?.querySelector("figcaption")?.textContent ?? "",
+    });
   const selectImage = (img: HTMLImageElement) => {
     imageEl.current = img;
     showImage(img);
@@ -173,9 +282,29 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
     imageEl.current = null;
     setImage(null);
   };
-  const updateImage = (next: { alt?: string; decorative?: boolean }) => {
+  const updateImage = (next: {
+    alt?: string;
+    decorative?: boolean;
+    caption?: string;
+  }) => {
     const img = imageEl.current;
     if (!img) return;
+    if (next.caption !== undefined) {
+      let figure = img.closest("figure");
+      if (!figure) {
+        figure = document.createElement("figure");
+        img.replaceWith(figure);
+        figure.append(img);
+      }
+      let caption = figure.querySelector("figcaption");
+      if (next.caption.trim()) {
+        caption ??= figure.appendChild(document.createElement("figcaption"));
+        caption.textContent = next.caption;
+      } else caption?.remove();
+      setImage((i) => i && { ...i, caption: next.caption! });
+      emit();
+      return;
+    }
     if (next.decorative === true) {
       img.setAttribute("role", "presentation");
       img.setAttribute("alt", "");
@@ -199,7 +328,10 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
     emit();
   };
 
-  const doc = useMemo(() => (isClient ? readDoc(value) : null), [isClient, value]);
+  const doc = useMemo(
+    () => (isClient ? readDoc(value) : null),
+    [isClient, value],
+  );
   const issues = doc ? outlineIssues(doc) : [];
   const jumpTo = (index: number) => {
     const el = ref.current?.querySelectorAll("h1,h2,h3,h4,h5,h6")[index];
@@ -208,13 +340,40 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
 
   return (
     <div className={invalid ? "adm-rte invalid" : "adm-rte"}>
-      <div className="adm-rte-tabs" role="tablist" aria-label="Mode editor">
-        <button type="button" role="tab" aria-selected={!source} onClick={() => setSource(false)}>
-          Visual
+      <div className="adm-rte-tabs">
+        <button
+          type="button"
+          className="adm-rte-addmedia"
+          disabled={source}
+          title={
+            source
+              ? "Pindah ke Visual untuk menambah gambar"
+              : "Sisipkan gambar di posisi kursor"
+          }
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => (media ? setMedia(null) : openMedia())}
+          aria-expanded={!!media}
+        >
+          <span aria-hidden="true">🖼</span> Tambah Media
         </button>
-        <button type="button" role="tab" aria-selected={source} onClick={() => setSource(true)}>
-          Teks (HTML)
-        </button>
+        <span role="tablist" aria-label="Mode editor">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!source}
+            onClick={() => setSource(false)}
+          >
+            Visual
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={source}
+            onClick={() => setSource(true)}
+          >
+            Teks (HTML)
+          </button>
+        </span>
       </div>
       {!source && (
         <div className="adm-rte-bar" role="toolbar" aria-label="Format teks">
@@ -242,7 +401,9 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
                   title={c.title}
                   aria-label={c.title}
                   className={c.className}
-                  aria-pressed={c.cmd === "quote" ? format === "blockquote" : undefined}
+                  aria-pressed={
+                    c.cmd === "quote" ? format === "blockquote" : undefined
+                  }
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => run(c.cmd)}
                 >
@@ -265,6 +426,54 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
         }}
       />
       {uploading && <div className="adm-rte-note">{uploading}</div>}
+      {media && !source && (
+        <div className="adm-rte-media" role="dialog" aria-label="Tambah media">
+          <div className="head">
+            <b>Tambah media</b>
+            <button
+              type="button"
+              className="adm-btn sm"
+              onClick={() => fileRef.current?.click()}
+            >
+              Unggah gambar baru
+            </button>
+            <button
+              type="button"
+              className="adm-btn ghost sm"
+              onClick={() => setMedia(null)}
+            >
+              Tutup
+            </button>
+          </div>
+          <p className="adm-muted">
+            Gambar disisipkan di posisi kursor. Setelah itu isi Alternative
+            text-nya. JPG, PNG, WebP, atau GIF; foto besar dikecilkan otomatis.
+          </p>
+          <b className="lib">Pustaka media</b>
+          {media.error && <p className="adm-ferr">{media.error}</p>}
+          {media.images === null ? (
+            <p className="adm-muted">Memuat…</p>
+          ) : media.images.length === 0 ? (
+            !media.error && (
+              <p className="adm-muted">Belum ada gambar yang diunggah.</p>
+            )
+          ) : (
+            <div className="grid">
+              {media.images.map((m) => (
+                <button
+                  key={m.url}
+                  type="button"
+                  title={m.name}
+                  onClick={() => pickFromLibrary(m.url)}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={m.url} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {link !== null && (
         <div className="adm-rte-link">
           <input
@@ -284,7 +493,11 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
           <button type="button" className="adm-btn sm" onClick={applyLink}>
             Pasang
           </button>
-          <button type="button" className="adm-btn ghost sm" onClick={() => setLink(null)}>
+          <button
+            type="button"
+            className="adm-btn ghost sm"
+            onClick={() => setLink(null)}
+          >
             Batal
           </button>
         </div>
@@ -304,8 +517,19 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
               onChange={(e) => updateImage({ alt: e.target.value })}
             />
             <span className="hint">
-              Jelaskan isi atau fungsi gambar secara singkat dan alami. Masukkan keyword hanya bila memang relevan; jangan menumpuk kata kunci.
+              Jelaskan isi atau fungsi gambar secara singkat dan alami. Masukkan
+              keyword hanya bila memang relevan; jangan menumpuk kata kunci.
             </span>
+            <label htmlFor={`${id}-cap`}>
+              Keterangan gambar (caption, opsional)
+            </label>
+            <input
+              id={`${id}-cap`}
+              type="text"
+              value={image.caption}
+              placeholder="Tampil di bawah gambar, mis. sumber atau penjelasan singkat"
+              onChange={(e) => updateImage({ caption: e.target.value })}
+            />
             <label className="adm-check">
               <input
                 type="checkbox"
@@ -316,17 +540,31 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
             </label>
           </div>
           <div className="acts">
-            <button type="button" className="adm-btn ghost sm" onClick={closeImage}>
+            <button
+              type="button"
+              className="adm-btn ghost sm"
+              onClick={closeImage}
+            >
               Selesai
             </button>
-            <button type="button" className="adm-btn danger sm" onClick={removeImage}>
+            <button
+              type="button"
+              className="adm-btn danger sm"
+              onClick={removeImage}
+            >
               Hapus gambar
             </button>
           </div>
         </div>
       )}
       {source ? (
-        <textarea id={id} className="adm-rte-src" value={value} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
+        <textarea
+          id={id}
+          className="adm-rte-src"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          spellCheck={false}
+        />
       ) : (
         <div
           id={id}
@@ -344,23 +582,41 @@ export function RichTextInput({ id, value, onChange, invalid }: { id: string; va
         />
       )}
       <div className="adm-rte-foot">
-        <span>
-          Jumlah kata: <b>{doc?.words ?? 0}</b> · Estimasi baca: <b>{readingMinutes(doc?.words ?? 0)} menit</b>
+        <span className="tip">
+          Klik gambar di dalam artikel untuk mengisi alt text dan caption.
         </span>
-        <button type="button" className={issues.length ? "warn" : undefined} aria-expanded={showOutline} onClick={() => setShowOutline((s) => !s)}>
-          Outline{issues.length ? ` · ${issues.length} catatan` : ""} {showOutline ? "▴" : "▾"}
+        <span>
+          Jumlah kata: <b>{doc?.words ?? 0}</b> · Estimasi baca:{" "}
+          <b>{readingMinutes(doc?.words ?? 0)} menit</b>
+        </span>
+        <button
+          type="button"
+          className={issues.length ? "warn" : undefined}
+          aria-expanded={showOutline}
+          onClick={() => setShowOutline((s) => !s)}
+        >
+          Outline{issues.length ? ` · ${issues.length} catatan` : ""}{" "}
+          {showOutline ? "▴" : "▾"}
         </button>
       </div>
       {showOutline && doc && (
         <div className="adm-rte-outline">
           {doc.headings.length === 0 ? (
-            <p className="adm-muted">Belum ada heading. Pilih Heading 2 di dropdown untuk membuat bagian utama.</p>
+            <p className="adm-muted">
+              Belum ada heading. Pilih Heading 2 di dropdown untuk membuat
+              bagian utama.
+            </p>
           ) : (
             <ol>
               {doc.headings.map((h, i) => (
                 <li key={i} style={{ paddingLeft: (h.level - 1) * 16 }}>
-                  <button type="button" onClick={() => jumpTo(i)} disabled={source}>
-                    <span className="lvl">H{h.level}</span> {h.text || <i>(kosong)</i>}
+                  <button
+                    type="button"
+                    onClick={() => jumpTo(i)}
+                    disabled={source}
+                  >
+                    <span className="lvl">H{h.level}</span>{" "}
+                    {h.text || <i>(kosong)</i>}
                   </button>
                 </li>
               ))}

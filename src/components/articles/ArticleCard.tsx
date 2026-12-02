@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { formatArticleDate } from "@/modules/content/article-meta";
-import type { Article, ArticleCoverData } from "@/modules/content/articles";
+import { coverAlt, type Article, type ArticleCoverData } from "@/modules/content/articles";
 import { routes } from "@/modules/content/navigation";
 
 export type ArticleCardData = Pick<Article, "slug" | "category" | "title" | "excerpt" | "publishedAt" | "readingMinutes"> & {
@@ -41,7 +41,7 @@ function Meta({ article }: { article: ArticleCardData }) {
 export function ArticleCard({ article }: { article: ArticleCardData }) {
   return (
     <Link className="art" href={routes.article(article.slug)}>
-      <ArticleCover cover={article.cover} alt={article.title} sizes="(max-width: 760px) 100vw, 380px" className="a-img cov" />
+      <ArticleCover cover={article.cover} alt={coverAlt(article)} sizes="(max-width: 760px) 100vw, 380px" className="a-img cov" />
       <div className="a-bd">
         <span className="tagc">{article.category}</span>
         <h3>{article.title}</h3>
@@ -56,7 +56,7 @@ export function ArticleCard({ article }: { article: ArticleCardData }) {
 export function ArticleFeature({ article }: { article: ArticleCardData }) {
   return (
     <Link className="art-feat" href={routes.article(article.slug)}>
-      <ArticleCover cover={article.cover} alt={article.title} sizes="(max-width: 860px) 100vw, 600px" className="af-img cov" />
+      <ArticleCover cover={article.cover} alt={coverAlt(article)} sizes="(max-width: 860px) 100vw, 600px" className="af-img cov" />
       <div className="af-bd">
         <span className="tagc">Terbaru &middot; {article.category}</span>
         <h2>{article.title}</h2>
