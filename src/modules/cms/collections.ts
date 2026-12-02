@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/ui/icons";
+import type { Permission } from "@/modules/admin/roles";
 import type { DataOf, Field, Option } from "./fields";
 
 /* Every CMS collection and settings group. Adding a field here adds it to the admin form. */
@@ -47,6 +48,7 @@ const ICONS: Record<IconName, string> = {
 const iconOptions = Object.entries(ICONS).map(([value, label]) => ({ value: value as IconName, label }));
 const options = <const T extends string>(values: readonly T[]) => values.map((value) => ({ value, label: value }));
 
+/** The launch categories; the live list is the "articleCategories" collection. */
 export const ARTICLE_CATEGORIES = ["PPh", "PPN", "Coretax", "Pemeriksaan", "Sengketa", "UMKM"] as const;
 
 const qa = [
@@ -84,6 +86,8 @@ export type CollectionDef = {
   order: "manual" | { field: string };
   /** Items can be saved as draft (hidden on the site). */
   drafts?: boolean;
+  /** Who may open, add, edit and reorder it; defaults to "content" (every role). */
+  permission?: Permission;
 };
 
 export const collections = {
@@ -102,7 +106,15 @@ export const collections = {
     fields: [
       { type: "text", name: "title", label: "Judul", required: true, max: 160 },
       { type: "text", name: "slug", label: "Slug (alamat URL)", required: true, hint: "Huruf kecil, angka, dan tanda hubung. Contoh: pph-21-desember" },
-      { type: "select", name: "category", label: "Kategori", options: options(ARTICLE_CATEGORIES) },
+      {
+        type: "select",
+        name: "category",
+        label: "Kategori",
+        required: true,
+        options: [],
+        optionsFrom: "articleCategories",
+        hint: "Daftarnya dikelola admin di menu Kategori artikel.",
+      },
       { type: "date", name: "publishedAt", label: "Tanggal terbit", required: true },
       { type: "number", name: "readingMinutes", label: "Lama baca (menit)", min: 1, max: 60 },
       {
@@ -145,6 +157,22 @@ export const collections = {
         max: 300,
         hint: "Ringkasan di bawah judul pada hasil pencarian, idealnya 140–160 karakter. Kosong = Ringkasan.",
       },
+    ],
+  },
+  articleCategories: {
+    key: "articleCategories",
+    label: "Kategori artikel",
+    singular: "kategori artikel",
+    icon: "grid",
+    description: "Kategori untuk artikel dan filter di halaman Artikel. Mengganti nama ikut mengganti kategori di artikelnya.",
+    slugField: "slug",
+    titleField: "name",
+    columns: ["slug"],
+    order: "manual",
+    permission: "settings",
+    fields: [
+      { type: "text", name: "name", label: "Nama kategori", required: true, max: 40, hint: "Tampil di kartu artikel dan tombol filter. Contoh: PPh" },
+      { type: "text", name: "slug", label: "Slug", required: true, hint: "Huruf kecil, angka, dan tanda hubung. Contoh: pph" },
     ],
   },
   services: {
@@ -499,3 +527,6 @@ export function isCollectionKey(key: string): key is CollectionKey {
 export function isSettingsKey(key: string): key is SettingsKey {
   return Object.hasOwn(settings, key);
 }
+
+/** Permission needed to open and change a collection in the admin. */
+export const permissionFor = (def: CollectionDef): Permission => def.permission ?? "content";

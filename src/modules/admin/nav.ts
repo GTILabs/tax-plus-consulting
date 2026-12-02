@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/ui/icons";
-import { collections, settings } from "@/modules/cms/collections";
+import { collections, permissionFor, settings } from "@/modules/cms/collections";
 import { can, type Role } from "./roles";
 
 export type AdminNavItem = { href: string; label: string; icon: IconName };
@@ -22,7 +22,9 @@ export function adminNav(role: Role): AdminNavGroup[] {
     },
     {
       title: "Konten",
-      items: Object.values(collections).map((c) => ({ href: `/admin/content/${c.key}`, label: c.label, icon: c.icon })),
+      items: Object.values(collections)
+        .filter((c) => can(role, permissionFor(c)))
+        .map((c) => ({ href: `/admin/content/${c.key}`, label: c.label, icon: c.icon })),
     },
     can(role, "settings") && {
       title: "Pengaturan",

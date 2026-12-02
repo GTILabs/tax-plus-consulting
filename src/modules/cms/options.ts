@@ -13,6 +13,10 @@ async function optionsFor(source: Source): Promise<Option[]> {
       ...team.map((p) => ({ value: p.name, label: `${p.name} (${p.role})` })),
     ];
   }
+  if (source === "articleCategories") {
+    const categories = await readPublished("articleCategories");
+    return [{ value: "", label: "Pilih kategori" }, ...categories.map((c) => ({ value: c.name, label: c.name }))];
+  }
   const services = await readPublished("services");
   return [{ value: "", label: "Tidak ada" }, ...services.map((s) => ({ value: s.slug, label: s.name }))];
 }

@@ -90,7 +90,12 @@ export function EntryEditor({
 
   const remove = () =>
     start(async () => {
-      await deleteEntry(collection, initial.id!);
+      const result = await deleteEntry(collection, initial.id!);
+      if (!result.ok) {
+        setConfirmDelete(false);
+        state.apply(result, "");
+        return;
+      }
       state.setDirty(false);
       router.replace(`/admin/content/${collection}`);
     });

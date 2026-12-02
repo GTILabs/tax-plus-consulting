@@ -4,7 +4,7 @@ import { PageHead } from "@/components/admin/PageHead";
 import { requireAdmin } from "@/modules/admin/session";
 import { moveEntry } from "@/modules/cms/actions";
 import { displayValue, fieldOf, imageOf } from "@/modules/cms/admin-view";
-import { collections, isCollectionKey, type CollectionDef } from "@/modules/cms/collections";
+import { collections, isCollectionKey, permissionFor, type CollectionDef } from "@/modules/cms/collections";
 import { listEntries } from "@/modules/cms/repo";
 
 const updatedFmt = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" });
@@ -15,10 +15,10 @@ export async function generateMetadata({ params }: PageProps<"/admin/content/[co
 }
 
 export default async function CollectionPage({ params, searchParams }: PageProps<"/admin/content/[collection]">) {
-  await requireAdmin();
   const { collection } = await params;
   if (!isCollectionKey(collection)) notFound();
   const def: CollectionDef = collections[collection];
+  await requireAdmin(permissionFor(def));
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim().toLowerCase() : "";
   const all = await listEntries(collection);

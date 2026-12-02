@@ -4,7 +4,7 @@ import { PageHead } from "@/components/admin/PageHead";
 import { can } from "@/modules/admin/roles";
 import { requireAdmin } from "@/modules/admin/session";
 import { publicUrlFor } from "@/modules/cms/admin-links";
-import { collections, isCollectionKey, type CollectionDef } from "@/modules/cms/collections";
+import { collections, isCollectionKey, permissionFor, type CollectionDef } from "@/modules/cms/collections";
 import { emptyData } from "@/modules/cms/fields";
 import { withLiveOptions } from "@/modules/cms/options";
 import { seoContext } from "@/modules/cms/seo-context";
@@ -15,10 +15,10 @@ const UUID = /^[0-9a-f-]{36}$/i;
 export const metadata = { title: "Edit" };
 
 export default async function EditEntryPage({ params, searchParams }: PageProps<"/admin/content/[collection]/[id]">) {
-  const admin = await requireAdmin();
   const { collection, id } = await params;
   if (!isCollectionKey(collection) || !UUID.test(id)) notFound();
   const def: CollectionDef = collections[collection];
+  const admin = await requireAdmin(permissionFor(def));
   const entry = await getEntry(collection, id);
   if (!entry) notFound();
   const data = { ...emptyData(def.fields), ...(entry.data as Record<string, unknown>) };

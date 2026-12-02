@@ -7,10 +7,12 @@
  *   bun scripts/seed-cms.ts [--force]
  */
 import { eq } from "drizzle-orm";
-import { collections, settings, type CollectionKey, type SettingsKey } from "../src/modules/cms/collections";
+import { ARTICLE_CATEGORIES, collections, settings, type CollectionKey, type SettingsKey } from "../src/modules/cms/collections";
 import { schemaFor } from "../src/modules/cms/fields";
 import { sanitizeData } from "../src/modules/cms/sanitize";
 import { db, pool, schema } from "./db";
+
+const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 import { coverBackgrounds } from "./seed-data/article-covers";
 import { articles } from "./seed-data/articles";
 import * as company from "./seed-data/company";
@@ -48,6 +50,7 @@ const seeds: { [K in CollectionKey]: Seed[] } = {
       body: a.bodyHtml,
     },
   })),
+  articleCategories: ARTICLE_CATEGORIES.map((name) => ({ slug: slugify(name), data: { name, slug: slugify(name) } })),
   services: services.map((s) => ({ slug: s.slug, data: { ...s } })),
   faqCategories: faqCategories.map((c) => ({ slug: c.id, data: { title: c.title, slug: c.id, faqs: c.faqs } })),
   team: [

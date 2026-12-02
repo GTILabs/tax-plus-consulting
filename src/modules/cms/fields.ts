@@ -36,7 +36,7 @@ export type DateField = Base & { type: "date" };
  * `optionsFrom` fills the options from another collection when the admin form opens
  * (see withLiveOptions); the stored value is then any string, checked against nothing.
  */
-export type SelectField = Base & { type: "select"; options: readonly Option[]; optionsFrom?: "team" | "services" };
+export type SelectField = Base & { type: "select"; options: readonly Option[]; optionsFrom?: "team" | "services" | "articleCategories" };
 export type BooleanField = Base & { type: "boolean" };
 export type ColorField = Base & { type: "color" };
 export type ImageField = Base & { type: "image" };
@@ -120,7 +120,7 @@ function fieldSchema(f: Field): z.ZodType {
       return z.boolean().default(false);
     case "select": {
       // Live options change with the other collection, so an old value must still load.
-      if (f.optionsFrom) return z.string().trim().default("");
+      if (f.optionsFrom) return (f.required ? z.string().trim().min(1, `Pilih ${f.label.toLowerCase()}`) : z.string().trim()).default("");
       const values = f.options.map((o) => o.value);
       return z
         .string()

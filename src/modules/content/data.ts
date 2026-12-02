@@ -77,6 +77,16 @@ export async function getArticle(slug: string) {
   return (await getArticles()).find((a) => a.slug === slug);
 }
 
+/**
+ * Category names for the Artikel filter, in the admin's order, only those with a
+ * published article; a name an article still carries but the list no longer has comes last.
+ */
+export async function getArticleCategories(articles: { category: string }[]) {
+  const used = new Set(articles.map((a) => a.category).filter(Boolean));
+  const names = (await getCollection("articleCategories")).map((c) => c.name).filter((n) => used.has(n));
+  return [...names, ...[...used].filter((n) => !names.includes(n))];
+}
+
 export async function getFaqCategories() {
   return (await getCollection("faqCategories")).map(({ slug, ...c }) => ({ id: slug, ...c }));
 }

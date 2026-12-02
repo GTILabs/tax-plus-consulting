@@ -4,7 +4,7 @@ import { DownloadSection } from "@/components/sections/DownloadSection";
 import { Mark, PageHero } from "@/components/sections/PageHero";
 import { SocialSection } from "@/components/sections/SocialSection";
 import { articleCardData } from "@/modules/content/articles";
-import { getArticles, getSite, waLink } from "@/modules/content/data";
+import { getArticleCategories, getArticles, getSite, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 
 export const metadata: Metadata = {
@@ -41,7 +41,7 @@ export default async function ArticlesPage() {
       />
       <section>
         <div className="in">
-          <ArticleBrowser articles={articles.map(articleCardData)} />
+          <ArticleBrowser articles={articles.map(articleCardData)} categories={await getArticleCategories(articles)} />
         </div>
       </section>
       <DownloadSection />

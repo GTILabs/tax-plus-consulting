@@ -1,13 +1,13 @@
 "use server";
 
 import { put } from "@vercel/blob";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { refresh, updateTag } from "next/cache";
 import type { z } from "zod";
 import { getDb } from "@/lib/db";
 import { cmsEntries, cmsSettings } from "@/lib/db/schema";
 import { requireAdmin } from "@/modules/admin/session";
-import { collections, isCollectionKey, isSettingsKey, settings } from "./collections";
+import { collections, isCollectionKey, isSettingsKey, permissionFor, settings } from "./collections";
 import { MAX_UPLOAD_BYTES, schemaFor, type Field, type FileValue } from "./fields";
 import { collectionTag, listEntries, settingsTag } from "./repo";
 import { sanitizeData } from "./sanitize";
@@ -29,9 +29,9 @@ const invalid = (errors: Record<string, string>): SaveResult => ({
 });
 
 export async function saveEntry(input: { collection: string; id: string | null; data: unknown; status: "draft" | "published" }): Promise<SaveResult> {
-  const admin = await requireAdmin();
   if (!isCollectionKey(input.collection)) return { ok: false, error: "Koleksi tidak dikenal." };
   const def = collections[input.collection];
+  const admin = await requireAdmin(permissionFor(def));
   const parsed = schemaFor(def.fields).safeParse(input.data);
   if (!parsed.success) return invalid(fieldErrors(parsed.error));
   const data = sanitizeData(def.fields, parsed.data as Record<string, unknown>);
@@ -53,6 +53,23 @@ export async function saveEntry(input: { collection: string; id: string | null; 
     }
   }
   const db = getDb();
+  // Article categories are referenced by name: keep names unique, and remember the old one to rename it in articles.
+  let renamedFrom: string | null = null;
+  if (input.collection === "articleCategories") {
+    const name = String(data.name);
+    const others = await db
+      .select({ data: cmsEntries.data })
+      .from(cmsEntries)
+      .where(and(eq(cmsEntries.collection, "articleCategories"), input.id ? ne(cmsEntries.id, input.id) : undefined));
+    if (others.some((o) => String((o.data as { name?: string }).name ?? "").toLowerCase() === name.toLowerCase())) {
+      return invalid({ name: "Nama kategori ini sudah ada." });
+    }
+    if (input.id) {
+      const [old] = await db.select({ data: cmsEntries.data }).from(cmsEntries).where(eq(cmsEntries.id, input.id));
+      const oldName = String((old?.data as { name?: string } | undefined)?.name ?? "");
+      if (oldName && oldName !== name) renamedFrom = oldName;
+    }
+  }
   try {
     if (input.id) {
       const updated = await db
@@ -76,23 +93,49 @@ export async function saveEntry(input: { collection: string; id: string | null; 
     }
     throw error;
   }
+  if (renamedFrom) {
+    await db
+      .update(cmsEntries)
+      .set({ data: sql`jsonb_set(${cmsEntries.data}, '{category}', to_jsonb(${String(data.name)}::text))` })
+      .where(and(eq(cmsEntries.collection, "articles"), sql`${cmsEntries.data}->>'category' = ${renamedFrom}`));
+    updateTag(collectionTag("articles"));
+  }
   updateTag(collectionTag(input.collection));
   return { ok: true, id: input.id };
 }
 
-export async function deleteEntry(collection: string, id: string) {
+/** Articles that use the category, so one in use is not deleted from under them. */
+async function articlesInCategory(id: string) {
+  const db = getDb();
+  const [row] = await db.select({ data: cmsEntries.data }).from(cmsEntries).where(and(eq(cmsEntries.id, id), eq(cmsEntries.collection, "articleCategories")));
+  const name = String((row?.data as { name?: string } | undefined)?.name ?? "");
+  if (!name) return 0;
+  const used = await db
+    .select({ id: cmsEntries.id })
+    .from(cmsEntries)
+    .where(and(eq(cmsEntries.collection, "articles"), sql`${cmsEntries.data}->>'category' = ${name}`));
+  return used.length;
+}
+
+export async function deleteEntry(collection: string, id: string): Promise<SaveResult> {
   await requireAdmin("content.delete");
-  if (!isCollectionKey(collection)) return;
+  if (!isCollectionKey(collection)) return { ok: false, error: "Koleksi tidak dikenal." };
+  await requireAdmin(permissionFor(collections[collection]));
+  if (collection === "articleCategories") {
+    const used = await articlesInCategory(id);
+    if (used) return { ok: false, error: `Kategori ini masih dipakai ${used} artikel (termasuk draf). Pindahkan artikelnya ke kategori lain dulu.` };
+  }
   await getDb()
     .delete(cmsEntries)
     .where(and(eq(cmsEntries.id, id), eq(cmsEntries.collection, collection)));
   updateTag(collectionTag(collection));
+  return { ok: true };
 }
 
 /** Moves an entry one place up or down in a manually ordered collection. */
 export async function moveEntry(collection: string, id: string, direction: -1 | 1) {
-  await requireAdmin();
   if (!isCollectionKey(collection) || collections[collection].order !== "manual") return;
+  await requireAdmin(permissionFor(collections[collection]));
   const ids = (await listEntries(collection)).map((e) => e.id);
   const from = ids.indexOf(id);
   const to = from + direction;

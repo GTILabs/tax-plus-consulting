@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 import { cmsEntries, consultationRequests } from "@/lib/db/schema";
 import { can } from "@/modules/admin/roles";
 import { requireAdmin } from "@/modules/admin/session";
-import { collections, settings } from "@/modules/cms/collections";
+import { collections, permissionFor, settings } from "@/modules/cms/collections";
 
 export const metadata = { title: "Dasbor" };
 
@@ -42,7 +42,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       )}
       <h2 style={{ marginTop: 28 }}>Konten</h2>
       <div className="adm-grid">
-        {Object.values(collections).map((c) => {
+        {Object.values(collections)
+          .filter((c) => can(admin.role, permissionFor(c)))
+          .map((c) => {
           const n = byKey.get(c.key);
           return (
             <Link key={c.key} href={`/admin/content/${c.key}`} className="adm-card adm-stat">
