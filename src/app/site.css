@@ -459,6 +459,14 @@ a.art,a.art-feat{color:inherit;text-decoration:none;transition:transform .2s,box
 .ar-body blockquote p{margin:0}
 .ar-body figure{margin:28px 0}.ar-body img{display:block;max-width:100%;height:auto;border-radius:12px;margin:0 auto}
 .ar-body figcaption{margin-top:8px;font-size:14px;color:var(--muted);text-align:center}
+/* Picture size and position set in the editor: width as a share of the column, float left/right. */
+.ar-body figure[style*="width"]{margin-left:auto;margin-right:auto}
+.ar-body figure[style*="width"] img{width:100%}
+.ar-body figure.img-left{float:left;margin:6px 28px 16px 0}
+.ar-body figure.img-right{float:right;margin:6px 0 16px 28px}
+.ar-body h1,.ar-body h2,.ar-body h3,.ar-body h4,.ar-body h5,.ar-body h6,.ar-body hr,.ar-body figure:not(.img-left):not(.img-right){clear:both}
+.ar-body::after{content:"";display:table;clear:both}
+@media (max-width:640px){.ar-body figure.img-left,.ar-body figure.img-right,.ar-body figure[style*="width"]{float:none;width:auto!important;margin:24px 0}}
 .ar-body hr{border:0;border-top:1px solid var(--line);margin:34px 0}
 .ar-body p{margin:0 0 18px}.ar-body ul,.ar-body ol{margin:0 0 20px;padding-left:24px}.ar-body li{margin-bottom:8px}
 .ar-box{background:#FFF9DC;border-left:5px solid var(--gold);border-radius:10px;padding:20px 24px;margin:26px 0;font-size:16px;line-height:1.7}

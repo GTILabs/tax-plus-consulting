@@ -6,25 +6,10 @@ import { ArticleCard, ArticleCover } from "@/components/articles/ArticleCard";
 import { JsonLd } from "@/components/sections/Faq";
 import { SectionHead } from "@/components/sections/SectionHead";
 import { formatArticleDate } from "@/modules/content/article-meta";
-import {
-  ARTICLE_AUTHOR,
-  articleCardData,
-  coverAlt,
-  articleWhatsappMessage,
-  relatedArticles,
-} from "@/modules/content/articles";
-import {
-  getArticle,
-  getArticleAuthor,
-  getArticles,
-  getSite,
-  waLink,
-} from "@/modules/content/data";
+import { ARTICLE_AUTHOR, articleCardData, coverAlt, articleWhatsappMessage, relatedArticles } from "@/modules/content/articles";
+import { getArticle, getArticleAuthor, getArticles, getSite, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
-import {
-  articleSearchDescription,
-  articleSearchTitle,
-} from "@/modules/content/seo";
+import { articleSearchDescription, articleSearchTitle } from "@/modules/content/seo";
 import { SITE_NAME, siteUrl } from "@/modules/content/site";
 import { resourcesForArticle } from "@/modules/resources/data";
 
@@ -33,12 +18,9 @@ export async function generateStaticParams() {
 }
 
 /** Uploaded covers are absolute Blob URLs; launch covers live under /public. */
-const absolute = (src: string) =>
-  src.startsWith("/") ? `${siteUrl}${src}` : src;
+const absolute = (src: string) => (src.startsWith("/") ? `${siteUrl}${src}` : src);
 
-export async function generateMetadata({
-  params,
-}: PageProps<"/artikel/[slug]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/artikel/[slug]">): Promise<Metadata> {
   const article = await getArticle((await params).slug);
   if (!article) return {};
   const author = await getArticleAuthor(article.author);
@@ -65,16 +47,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function ArticlePage({
-  params,
-}: PageProps<"/artikel/[slug]">) {
+export default async function ArticlePage({ params }: PageProps<"/artikel/[slug]">) {
   const { slug } = await params;
-  const [article, all, site, downloads] = await Promise.all([
-    getArticle(slug),
-    getArticles(),
-    getSite(),
-    resourcesForArticle(slug),
-  ]);
+  const [article, all, site, downloads] = await Promise.all([getArticle(slug), getArticles(), getSite(), resourcesForArticle(slug)]);
   if (!article) notFound();
   const author = await getArticleAuthor(article.author);
   const organization = {
@@ -91,9 +66,7 @@ export default async function ArticlePage({
     description: articleSearchDescription(article),
     datePublished: article.publishedAt,
     ...(article.focusKeyword && {
-      keywords: [article.focusKeyword, ...(article.relatedKeywords ?? [])].join(
-        ", ",
-      ),
+      keywords: [article.focusKeyword, ...(article.relatedKeywords ?? [])].join(", "),
     }),
     image: {
       "@type": "ImageObject",
@@ -127,8 +100,7 @@ export default async function ArticlePage({
         <div className="in">
           <div className="ar-wrap">
             <nav className="ar-crumb" aria-label="Breadcrumb">
-              <Link href={routes.home}>Beranda</Link> /{" "}
-              <Link href={routes.articles}>Artikel</Link> / {article.category}
+              <Link href={routes.home}>Beranda</Link> / <Link href={routes.articles}>Artikel</Link> / {article.category}
             </nav>
             <span className="tagc">{article.category}</span>
             <h1>{article.title}</h1>
@@ -137,13 +109,7 @@ export default async function ArticlePage({
               {author?.photo ? (
                 // Team photos are half-length portraits, so the circle zooms in on the face.
                 <span className="ar-av ar-av-photo">
-                  <Image
-                    src={author.photo.src}
-                    width={author.photo.width}
-                    height={author.photo.height}
-                    sizes="112px"
-                    alt=""
-                  />
+                  <Image src={author.photo.src} width={author.photo.width} height={author.photo.height} sizes="112px" alt="" />
                 </span>
               ) : (
                 <span className="ar-av" aria-hidden="true">
@@ -163,23 +129,14 @@ export default async function ArticlePage({
                   <b>{ARTICLE_AUTHOR}</b>
                 )}{" "}
                 <br />
-                <time dateTime={article.publishedAt}>
-                  {formatArticleDate(article.publishedAt)}
-                </time>{" "}
-                &middot; {article.readingMinutes} menit baca
+                <time dateTime={article.publishedAt}>{formatArticleDate(article.publishedAt)}</time> &middot; {article.readingMinutes} menit baca
               </span>
             </div>
           </div>
         </div>
       </header>
       <div className="in">
-        <ArticleCover
-          cover={article.cover}
-          alt={coverAlt(article)}
-          sizes="(max-width: 920px) 100vw, 880px"
-          className="ar-cover cov"
-          preload
-        />
+        <ArticleCover cover={article.cover} alt={coverAlt(article)} sizes="(max-width: 920px) 100vw, 880px" className="ar-cover cov" preload />
         <article className="ar-wrap ar-body">
           <div dangerouslySetInnerHTML={{ __html: article.bodyHtml }} />
           {article.legalBasis && (
@@ -188,9 +145,7 @@ export default async function ArticlePage({
             </p>
           )}
           <p className="ar-note">
-            Artikel ini bersifat informasi umum dan bukan pendapat hukum atas
-            kasus tertentu. Ketentuan dapat berubah; hubungi kami untuk menilai
-            situasi Anda.
+            Artikel ini bersifat informasi umum dan bukan pendapat hukum atas kasus tertentu. Ketentuan dapat berubah; hubungi kami untuk menilai situasi Anda.
           </p>
           {downloads.length > 0 && (
             <div className="rel-dl">
@@ -208,12 +163,7 @@ export default async function ArticlePage({
               <h4>Punya kasus serupa?</h4>
               <p>Konsultasi awal 15 menit tanpa biaya.</p>
             </div>
-            <a
-              className="btn btn-gold"
-              href={waLink(site, articleWhatsappMessage(article))}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a className="btn btn-gold" href={waLink(site, articleWhatsappMessage(article))} target="_blank" rel="noopener noreferrer">
               Tanya lewat WhatsApp
             </a>
           </div>
@@ -221,21 +171,14 @@ export default async function ArticlePage({
       </div>
       <section className="soft">
         <div className="in">
-          <SectionHead
-            title="Artikel terkait"
-            sub="Bacaan lanjutan dari tim kami."
-          />
+          <SectionHead title="Artikel terkait" sub="Bacaan lanjutan dari tim kami." />
           <div className="art-grid">
             {relatedArticles(article, all).map((a) => (
               <ArticleCard key={a.slug} article={articleCardData(a)} />
             ))}
           </div>
           <div style={{ textAlign: "center", marginTop: 28 }}>
-            <Link
-              className="btn btn-line"
-              href={routes.articles}
-              style={{ color: "var(--navy)" }}
-            >
+            <Link className="btn btn-line" href={routes.articles} style={{ color: "var(--navy)" }}>
               Semua artikel
             </Link>
           </div>

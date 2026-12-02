@@ -143,6 +143,16 @@
 .adm-rte-addmedia{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:6px 12px;border:1px solid #C9D2E3;border-radius:6px;background:#fff;font:600 13px var(--f-body);color:var(--navy);cursor:pointer}
 .adm-rte-addmedia:hover{border-color:var(--navy)}
 .adm-rte-addmedia:disabled{opacity:.5;cursor:not-allowed}
+.adm-rte-size{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.adm-rte-size .lbl{font-size:13px;font-weight:600;min-width:52px}
+.adm-rte-size .seg{display:inline-flex;border:1px solid #C9D2E3;border-radius:7px;overflow:hidden}
+.adm-rte-size .seg button{border:0;border-left:1px solid #C9D2E3;background:#fff;padding:5px 10px;font:600 12.5px var(--f-body);color:var(--navy);cursor:pointer}
+.adm-rte-size .seg button:first-child{border-left:0}
+.adm-rte-size .seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.adm-rte-size .seg button:disabled{opacity:.4;cursor:not-allowed}
+.adm-rte-size input[type=range]{flex:1;min-width:120px}
+.adm-rte-size output{font-size:12.5px;min-width:38px;color:var(--muted)}
+.adm-rte-size .hint{font-size:12px;color:var(--muted)}
 .adm-rte-media{padding:12px;border-bottom:1px solid var(--line);background:#F7F9FC;display:grid;gap:8px}
 .adm-rte-media .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .adm-rte-media .head b{margin-right:auto}

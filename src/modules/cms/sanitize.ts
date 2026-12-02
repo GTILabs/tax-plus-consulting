@@ -40,9 +40,11 @@ const options: sanitizeHtml.IOptions = {
     td: ["colspan", "rowspan"],
     // An image without alt is "not described yet"; alt="" + role="presentation" marks a decorative one.
     img: ["src", "alt", "width", "height", "role"],
+    // Size (share of the text column) and position chosen in the editor's image panel.
+    figure: ["style", "class"],
   },
-  allowedStyles: Object.fromEntries(BLOCKS.map((t) => [t, ALIGN])),
-  allowedClasses: { div: ["ar-box"], table: ["ar-tbl"] },
+  allowedStyles: { ...Object.fromEntries(BLOCKS.map((t) => [t, ALIGN])), figure: { width: [/^(?:[2-9]\d|100)%$/] } },
+  allowedClasses: { div: ["ar-box"], table: ["ar-tbl"], figure: ["img-left", "img-right"] },
   allowedSchemes: ["http", "https", "mailto", "tel"],
   allowedSchemesByTag: { img: ["https"] },
   transformTags: {
