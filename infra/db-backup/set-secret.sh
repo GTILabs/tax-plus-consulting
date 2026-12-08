@@ -16,8 +16,9 @@ copy() { # <vercel environment> <target>
   vercel env pull "$TMP/env" --environment="$1" --yes >/dev/null
   local url
   # APP_DATABASE_URL_UNPOOLED (dev override, see src/lib/db/url.ts) wins over the integration's URL.
-  url=$(grep -E '^APP_DATABASE_URL_UNPOOLED=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
-  [[ -n "$url" ]] || url=$(grep -E '^DATABASE_URL_UNPOOLED=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+  # "|| true": a missing variable is normal (production has no override) and must not trip set -e.
+  url=$(grep -E '^APP_DATABASE_URL_UNPOOLED=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true)
+  [[ -n "$url" ]] || url=$(grep -E '^DATABASE_URL_UNPOOLED=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true)
   rm -f "$TMP/env"
   [[ "$url" == postgres* ]] || { echo "DATABASE_URL_UNPOOLED tidak ditemukan di env Vercel $1." >&2; exit 1; }
   printf '%s' "$url" > "$TMP/url"
@@ -32,7 +33,7 @@ copy preview dev
 
 # Resend API key for the HTML backup emails.
 vercel env pull "$TMP/env" --environment=production --yes >/dev/null
-key=$(grep -E '^RESEND_API_KEY=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+key=$(grep -E '^RESEND_API_KEY=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true)
 rm -f "$TMP/env"
 [[ -n "$key" ]] || { echo "RESEND_API_KEY tidak ditemukan di env Vercel production." >&2; exit 1; }
 printf '%s' "$key" > "$TMP/key"
