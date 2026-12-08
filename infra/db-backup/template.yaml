@@ -8,6 +8,10 @@ Parameters:
   NotifyEmail:
     Type: String
     Description: Address that receives success and failure emails (must confirm the SNS subscription once).
+  ExtraRecipients:
+    Type: String
+    Default: ""
+    Description: More addresses for the HTML backup emails, comma-separated (SNS fallback and crash alarm go to NotifyEmail only).
   RetentionDays:
     Type: Number
     Default: 7
@@ -206,7 +210,7 @@ Resources:
           BUCKET_DEV: !Ref DevBucket
           TOPIC_ARN: !Ref NotifyTopic
           SECRET_PREFIX: taxplus/db-backup/
-          NOTIFY_EMAIL: !Ref NotifyEmail
+          NOTIFY_EMAILS: !Join [",", [!Ref NotifyEmail, !Ref ExtraRecipients]]
           EMAIL_FROM: TaxPlus Backup <noreply@taxplus-consulting.co.id>
           RETENTION_DAYS: !Ref RetentionDays
 

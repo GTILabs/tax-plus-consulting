@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the backup image, pushes it to ECR and deploys the CloudFormation stack.
-# Usage: NOTIFY_EMAIL=you@example.com infra/db-backup/deploy.sh   (AWS profile defaults to "taxplus")
+# Usage: NOTIFY_EMAIL=you@example.com [EXTRA_RECIPIENTS=a@x.com,b@y.com] infra/db-backup/deploy.sh   (AWS profile defaults to "taxplus")
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -31,7 +31,7 @@ aws cloudformation deploy \
   --stack-name "$STACK" \
   --template-file template.yaml \
   --capabilities CAPABILITY_NAMED_IAM \
-  --parameter-overrides ImageUri="$IMAGE" NotifyEmail="$NOTIFY_EMAIL" RetentionDays=7 \
+  --parameter-overrides ImageUri="$IMAGE" NotifyEmail="$NOTIFY_EMAIL" ExtraRecipients="${EXTRA_RECIPIENTS:-}" RetentionDays=7 \
   --no-fail-on-empty-changeset
 
 aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].Outputs' --output table

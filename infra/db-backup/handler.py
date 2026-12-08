@@ -9,7 +9,7 @@ text goes through SNS so the result is never lost. A failure is reported by emai
 re-raised, so it is not retried and mailed twice; crashes and timeouts that skip this code are
 caught by the CloudWatch alarm (SNS) instead.
 
-Env: BUCKET_PROD, BUCKET_DEV, TOPIC_ARN, SECRET_PREFIX, NOTIFY_EMAIL, EMAIL_FROM, RETENTION_DAYS.
+Env: BUCKET_PROD, BUCKET_DEV, TOPIC_ARN, SECRET_PREFIX, NOTIFY_EMAILS (comma-separated), EMAIL_FROM, RETENTION_DAYS.
 """
 
 import datetime
@@ -33,7 +33,7 @@ secrets = boto3.client("secretsmanager")
 BUCKETS = {"prod": os.environ["BUCKET_PROD"], "dev": os.environ["BUCKET_DEV"]}
 TOPIC_ARN = os.environ["TOPIC_ARN"]
 SECRET_PREFIX = os.environ["SECRET_PREFIX"]
-NOTIFY_EMAIL = os.environ["NOTIFY_EMAIL"]
+RECIPIENTS = [a.strip() for a in os.environ["NOTIFY_EMAILS"].split(",") if a.strip()]
 EMAIL_FROM = os.environ.get("EMAIL_FROM", "TaxPlus Backup <noreply@taxplus-consulting.co.id>")
 RETENTION_DAYS = int(os.environ.get("RETENTION_DAYS", "7"))
 REGION = os.environ.get("AWS_REGION", "ap-southeast-2")
@@ -59,7 +59,7 @@ def send(subject: str, html: str, text: str) -> None:
         key = secrets.get_secret_value(SecretId=f"{SECRET_PREFIX}resend")["SecretString"].strip()
         request = urllib.request.Request(
             "https://api.resend.com/emails",
-            data=json.dumps({"from": EMAIL_FROM, "to": [NOTIFY_EMAIL], "subject": subject, "html": html, "text": text}).encode(),
+            data=json.dumps({"from": EMAIL_FROM, "to": RECIPIENTS, "subject": subject, "html": html, "text": text}).encode(),
             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "taxplus-db-backup"},
             method="POST",
         )
