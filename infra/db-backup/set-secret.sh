@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Copies DATABASE_URL_UNPOOLED from Vercel into Secrets Manager without printing it:
+# Production -> taxplus/db-backup/prod, Preview (dev) -> taxplus/db-backup/dev.
+# Run by the account owner, again whenever a database URL changes (e.g. after dev and prod are split).
+# Usage: infra/db-backup/set-secret.sh   (AWS profile defaults to "taxplus")
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+PROFILE="${AWS_PROFILE:-taxplus}"
+REGION="${AWS_REGION:-ap-southeast-2}"
+umask 077
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+copy() { # <vercel environment> <target>
+  vercel env pull "$TMP/env" --environment="$1" --yes >/dev/null
+  local url
+  url=$(grep -E '^DATABASE_URL_UNPOOLED=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+  rm -f "$TMP/env"
+  [[ "$url" == postgres* ]] || { echo "DATABASE_URL_UNPOOLED tidak ditemukan di env Vercel $1." >&2; exit 1; }
+  printf '%s' "$url" > "$TMP/url"
+  aws --profile "$PROFILE" --region "$REGION" secretsmanager put-secret-value \
+    --secret-id "taxplus/db-backup/$2" --secret-string "file://$TMP/url" >/dev/null
+  rm -f "$TMP/url"
+  echo "Secret taxplus/db-backup/$2 diperbarui dari Vercel $1."
+}
+
+copy production prod
+copy preview dev

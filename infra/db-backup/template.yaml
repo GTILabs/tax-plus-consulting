@@ -1,0 +1,285 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: TaxPlus daily database backup (Neon -> S3) at 21:00 WIB with email notifications.
+
+Parameters:
+  ImageUri:
+    Type: String
+    Description: ECR image of the backup Lambda (pushed by deploy.sh).
+  NotifyEmail:
+    Type: String
+    Description: Address that receives success and failure emails (must confirm the SNS subscription once).
+  RetentionDays:
+    Type: Number
+    Default: 7
+    MinValue: 1
+
+Resources:
+  ProdBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: taxplus-consulting-prod
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          # Only the backups expire; anything else stored in the bucket later is left alone.
+          - Id: expire-db-backups
+            Status: Enabled
+            Prefix: db-backup/
+            ExpirationInDays: !Ref RetentionDays
+          - Id: abort-incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  ProdBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ProdBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt ProdBucket.Arn
+              - !Sub "${ProdBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  DevBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: taxplus-consulting-dev
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          # Only the backups expire; anything else stored in the bucket later is left alone.
+          - Id: expire-db-backups
+            Status: Enabled
+            Prefix: db-backup/
+            ExpirationInDays: !Ref RetentionDays
+          - Id: abort-incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  DevBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DevBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt DevBucket.Arn
+              - !Sub "${DevBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # One secret per database (filled by set-secret.sh, never committed), so dev and prod can differ.
+  ProdDatabaseSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: taxplus/db-backup/prod
+      Description: Unpooled DATABASE_URL of the TaxPlus production database (Vercel Production).
+      SecretString: REPLACE_WITH_DATABASE_URL
+
+  DevDatabaseSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: taxplus/db-backup/dev
+      Description: Unpooled DATABASE_URL of the TaxPlus dev database (Vercel Preview).
+      SecretString: REPLACE_WITH_DATABASE_URL
+
+  NotifyTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: taxplus-db-backup
+      DisplayName: TaxPlus DB Backup
+
+  NotifySubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref NotifyTopic
+      Protocol: email
+      Endpoint: !Ref NotifyEmail
+
+  BackupLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/taxplus-db-backup
+      RetentionInDays: 30
+
+  BackupFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: taxplus-db-backup-lambda
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: backup
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub "${BackupLogGroup.Arn}:*"
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource:
+                  - !Sub "${ProdBucket.Arn}/db-backup/*"
+                  - !Sub "${DevBucket.Arn}/db-backup/*"
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: [!Ref ProdDatabaseSecret, !Ref DevDatabaseSecret]
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref NotifyTopic
+
+  BackupFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: BackupLogGroup
+    Properties:
+      FunctionName: taxplus-db-backup
+      PackageType: Image
+      Code: { ImageUri: !Ref ImageUri }
+      Architectures: [arm64]
+      MemorySize: 1024
+      Timeout: 900
+      EphemeralStorage: { Size: 2048 }
+      Role: !GetAtt BackupFunctionRole.Arn
+      Environment:
+        Variables:
+          BUCKET_PROD: !Ref ProdBucket
+          BUCKET_DEV: !Ref DevBucket
+          TOPIC_ARN: !Ref NotifyTopic
+          SECRET_PREFIX: taxplus/db-backup/
+
+  # A failed backup already sends its own email; do not run it again and mail twice.
+  BackupInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref BackupFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 0
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: taxplus-db-backup-scheduler
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: invoke
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt BackupFunction.Arn
+
+  ProdSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: taxplus-db-backup-prod
+      Description: Backup database TaxPlus Production setiap hari 21:00 WIB
+      ScheduleExpression: cron(0 21 * * ? *)
+      ScheduleExpressionTimezone: Asia/Jakarta
+      FlexibleTimeWindow: { Mode: "OFF" }
+      State: ENABLED
+      Target:
+        Arn: !GetAtt BackupFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"target":"prod"}'
+        RetryPolicy: { MaximumRetryAttempts: 0 }
+
+  DevSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: taxplus-db-backup-dev
+      Description: Backup database TaxPlus Development setiap hari 21:00 WIB
+      ScheduleExpression: cron(0 21 * * ? *)
+      ScheduleExpressionTimezone: Asia/Jakarta
+      FlexibleTimeWindow: { Mode: "OFF" }
+      State: ENABLED
+      Target:
+        Arn: !GetAtt BackupFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"target":"dev"}'
+        RetryPolicy: { MaximumRetryAttempts: 0 }
+
+  # Crashes and timeouts never reach the handler's failure email; this alarm covers them.
+  BackupErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: taxplus-db-backup-crashed
+      AlarmDescription: Lambda backup DB TaxPlus crash atau timeout (backup kemungkinan tidak terbuat).
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref BackupFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref NotifyTopic]
+
+Outputs:
+  Buckets:
+    Value: !Sub "${ProdBucket} (prod), ${DevBucket} (dev), prefix db-backup/"
+  FunctionName:
+    Value: !Ref BackupFunction
+  Secrets:
+    Value: taxplus/db-backup/prod, taxplus/db-backup/dev
