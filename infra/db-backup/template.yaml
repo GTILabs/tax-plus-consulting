@@ -129,6 +129,16 @@ Resources:
       Description: Unpooled DATABASE_URL of the TaxPlus dev database (Vercel Preview).
       SecretString: REPLACE_WITH_DATABASE_URL
 
+  # Resend API key for the HTML emails (copied from Vercel by set-secret.sh).
+  ResendSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: taxplus/db-backup/resend
+      Description: Resend API key used to send the backup emails.
+      SecretString: REPLACE_WITH_RESEND_API_KEY
+
   NotifyTopic:
     Type: AWS::SNS::Topic
     Properties:
@@ -173,7 +183,7 @@ Resources:
                   - !Sub "${DevBucket.Arn}/db-backup/*"
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
-                Resource: [!Ref ProdDatabaseSecret, !Ref DevDatabaseSecret]
+                Resource: [!Ref ProdDatabaseSecret, !Ref DevDatabaseSecret, !Ref ResendSecret]
               - Effect: Allow
                 Action: sns:Publish
                 Resource: !Ref NotifyTopic
@@ -196,6 +206,9 @@ Resources:
           BUCKET_DEV: !Ref DevBucket
           TOPIC_ARN: !Ref NotifyTopic
           SECRET_PREFIX: taxplus/db-backup/
+          NOTIFY_EMAIL: !Ref NotifyEmail
+          EMAIL_FROM: TaxPlus Backup <noreply@taxplus-consulting.co.id>
+          RETENTION_DAYS: !Ref RetentionDays
 
   # A failed backup already sends its own email; do not run it again and mail twice.
   BackupInvokeConfig:

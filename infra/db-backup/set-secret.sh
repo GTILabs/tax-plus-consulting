@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies DATABASE_URL_UNPOOLED from Vercel into Secrets Manager without printing it:
-# Production -> taxplus/db-backup/prod, Preview (dev) -> taxplus/db-backup/dev.
+# Production -> taxplus/db-backup/prod, Preview (dev) -> taxplus/db-backup/dev, RESEND_API_KEY -> taxplus/db-backup/resend.
 # Run by the account owner, again whenever a database URL changes (e.g. after dev and prod are split).
 # Usage: infra/db-backup/set-secret.sh   (AWS profile defaults to "taxplus")
 set -euo pipefail
@@ -27,3 +27,13 @@ copy() { # <vercel environment> <target>
 
 copy production prod
 copy preview dev
+
+# Resend API key for the HTML backup emails.
+vercel env pull "$TMP/env" --environment=production --yes >/dev/null
+key=$(grep -E '^RESEND_API_KEY=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+rm -f "$TMP/env"
+[[ -n "$key" ]] || { echo "RESEND_API_KEY tidak ditemukan di env Vercel production." >&2; exit 1; }
+printf '%s' "$key" > "$TMP/key"
+aws --profile "$PROFILE" --region "$REGION" secretsmanager put-secret-value \
+  --secret-id taxplus/db-backup/resend --secret-string "file://$TMP/key" >/dev/null
+echo "Secret taxplus/db-backup/resend diperbarui dari Vercel production."

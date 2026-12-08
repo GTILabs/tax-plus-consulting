@@ -7,6 +7,6 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && pg_dump --version
 WORKDIR /var/task
-COPY handler.py .
+COPY handler.py email_template.py ./
 ENTRYPOINT ["python3", "-m", "awslambdaric"]
 CMD ["handler.handler"]
