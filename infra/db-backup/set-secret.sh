@@ -15,7 +15,9 @@ trap 'rm -rf "$TMP"' EXIT
 copy() { # <vercel environment> <target>
   vercel env pull "$TMP/env" --environment="$1" --yes >/dev/null
   local url
-  url=$(grep -E '^DATABASE_URL_UNPOOLED=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+  # APP_DATABASE_URL_UNPOOLED (dev override, see src/lib/db/url.ts) wins over the integration's URL.
+  url=$(grep -E '^APP_DATABASE_URL_UNPOOLED=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+  [[ -n "$url" ]] || url=$(grep -E '^DATABASE_URL_UNPOOLED=' "$TMP/env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
   rm -f "$TMP/env"
   [[ "$url" == postgres* ]] || { echo "DATABASE_URL_UNPOOLED tidak ditemukan di env Vercel $1." >&2; exit 1; }
   printf '%s' "$url" > "$TMP/url"
