@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { downloadRequests } from "@/lib/db/schema";
 import { getCurrentAdmin } from "@/modules/admin/session";
 import { can } from "@/modules/admin/roles";
+import { journeySource } from "@/modules/journey/source";
 
 const dateFmt = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
@@ -18,7 +19,7 @@ export async function GET() {
   const admin = await getCurrentAdmin();
   if (!admin || !can(admin.role, "consultations")) return new Response("Forbidden", { status: 403 });
   const rows = await getDb().select().from(downloadRequests).orderBy(desc(downloadRequests.createdAt));
-  const header = ["Waktu (WIB)", "Nama", "Email", "Perusahaan", "WhatsApp", "File", "Setuju pemrosesan data", "Setuju info email", "Pengiriman", "Status email", "Jumlah unduh"];
+  const header = ["Waktu (WIB)", "Nama", "Email", "Perusahaan", "WhatsApp", "File", "Setuju pemrosesan data", "Setuju info email", "Pengiriman", "Status email", "Jumlah unduh", "Sumber", "Halaman pertama", "Halaman dibuka"];
   const lines = rows.map((r) =>
     [
       dateFmt.format(r.createdAt),
@@ -32,6 +33,9 @@ export async function GET() {
       r.delivery === "email" ? "Email" : "Langsung",
       r.emailStatus,
       r.downloadCount,
+      journeySource(r.journey),
+      r.journey?.landing,
+      r.journey?.pages.map((p) => p.path).join(" > "),
     ]
       .map(cell)
       .join(";"),

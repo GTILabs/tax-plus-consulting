@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { JourneyView } from "@/components/admin/JourneyView";
 import { PageHead } from "@/components/admin/PageHead";
 import { getDb } from "@/lib/db";
 import { consultationRequests, consultationStatus } from "@/lib/db/schema";
@@ -57,6 +58,8 @@ export default async function ConsultationPage({ params }: PageProps<"/admin/con
           </dl>
           <h2 style={{ marginTop: 22 }}>Pesan</h2>
           <p className="adm-message">{r.message || <span className="adm-muted">Tidak ada pesan.</span>}</p>
+          <h2 style={{ marginTop: 22 }}>Perjalanan pengunjung</h2>
+          <JourneyView journey={r.journey} />
         </div>
         <div className="adm-card">
           <h2>Status</h2>

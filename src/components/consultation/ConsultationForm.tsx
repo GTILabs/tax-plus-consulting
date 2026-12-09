@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { currentJourney } from "@/components/analytics/journey";
 import { trackEvent } from "@/components/analytics/track";
+import { routes } from "@/modules/content/navigation";
 import type { ConsultationField, ConsultationFieldErrors } from "@/modules/consultations/schema";
 import type { Topic } from "@/modules/consultations/topics";
 
@@ -36,7 +39,7 @@ export function ConsultationForm({ topics, whatsappHref }: { topics: Topic[]; wh
       const res = await fetch("/api/consultations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(form)),
+        body: JSON.stringify({ ...Object.fromEntries(form), journey: currentJourney() }),
       });
       const json = await res.json();
       if (res.status === 422) {
@@ -137,7 +140,10 @@ export function ConsultationForm({ topics, whatsappHref }: { topics: Topic[]; wh
           </a>
         </p>
       ) : (
-        <p className="formnote">Pesan disusun otomatis untuk dikirim lewat WhatsApp. Data hanya dipakai untuk keperluan konsultasi.</p>
+        <p className="formnote">
+          Pesan disusun otomatis untuk dikirim lewat WhatsApp. Data, termasuk daftar halaman situs ini yang Anda buka sebelumnya, hanya
+          dipakai untuk keperluan konsultasi (<Link href={routes.privacy}>Kebijakan Privasi</Link>).
+        </p>
       )}
     </form>
   );

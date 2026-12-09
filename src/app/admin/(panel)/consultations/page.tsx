@@ -7,6 +7,7 @@ import { requireAdmin } from "@/modules/admin/session";
 import { STATUS_LABELS, STATUS_PILL } from "@/modules/consultations/admin";
 import { consultationTopics, topicLabel } from "@/modules/consultations/topics";
 import { getServices } from "@/modules/content/data";
+import { journeySource } from "@/modules/journey/source";
 
 export const metadata = { title: "Konsultasi masuk" };
 
@@ -62,6 +63,7 @@ export default async function ConsultationsPage({ searchParams }: PageProps<"/ad
               <tr>
                 <th>Nama</th>
                 <th>Kebutuhan</th>
+                <th>Sumber</th>
                 <th>WhatsApp</th>
                 <th>Masuk</th>
                 <th>Status</th>
@@ -75,6 +77,7 @@ export default async function ConsultationsPage({ searchParams }: PageProps<"/ad
                     {r.company && <div className="adm-muted">{r.company}</div>}
                   </td>
                   <td className="adm-muted">{topicLabel(topics, r.topic).split(" – ")[0]}</td>
+                  <td className="adm-muted adm-source">{journeySource(r.journey)}</td>
                   <td>{r.whatsapp}</td>
                   <td className="adm-muted" style={{ whiteSpace: "nowrap" }}>{dateFmt.format(r.createdAt)}</td>
                   <td>

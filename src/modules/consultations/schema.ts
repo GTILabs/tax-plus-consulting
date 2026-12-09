@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalJourney } from "@/modules/journey/schema";
 import { GENERAL_TOPIC } from "./topics";
 
 const optionalText = (max: number, message: string) =>
@@ -29,8 +30,9 @@ export const consultationSchema = z.object({
     .max(80)
     .default(GENERAL_TOPIC.slug),
   message: optionalText(2000, "Maksimal 2000 karakter."),
+  journey: optionalJourney,
 });
 
 export type ConsultationInput = z.infer<typeof consultationSchema>;
-export type ConsultationField = keyof ConsultationInput;
+export type ConsultationField = Exclude<keyof ConsultationInput, "journey">;
 export type ConsultationFieldErrors = Partial<Record<ConsultationField, string[]>>;

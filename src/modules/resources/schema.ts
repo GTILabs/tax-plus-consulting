@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalJourney } from "@/modules/journey/schema";
 
 const optionalText = (max: number, message: string) =>
   z
@@ -27,8 +28,9 @@ export const downloadSchema = z.object({
   consentNews: z.boolean().default(false),
   /** Honeypot: hidden from people, filled by bots. */
   website: z.string().max(0).optional(),
+  journey: optionalJourney,
 });
 
 export type DownloadInput = z.infer<typeof downloadSchema>;
-export type DownloadField = Exclude<keyof DownloadInput, "slug" | "website">;
+export type DownloadField = Exclude<keyof DownloadInput, "slug" | "website" | "journey">;
 export type DownloadFieldErrors = Partial<Record<DownloadField, string[]>>;

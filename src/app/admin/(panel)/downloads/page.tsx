@@ -1,11 +1,13 @@
 import { count, desc } from "drizzle-orm";
 import Link from "next/link";
 import { DeletePersonButton } from "@/components/admin/DeletePersonButton";
+import { JourneyView } from "@/components/admin/JourneyView";
 import { PageHead } from "@/components/admin/PageHead";
 import { getDb } from "@/lib/db";
 import { downloadRequests, type DownloadRequest } from "@/lib/db/schema";
 import { requireAdmin } from "@/modules/admin/session";
 import { routes } from "@/modules/content/navigation";
+import { journeySource } from "@/modules/journey/source";
 
 export const metadata = { title: "Unduhan masuk" };
 
@@ -58,6 +60,7 @@ export default async function DownloadsPage({ searchParams }: PageProps<"/admin/
                 <th>Email</th>
                 <th>WhatsApp</th>
                 <th>File</th>
+                <th>Sumber</th>
                 <th title="Persetujuan pemrosesan data (wajib)">Setuju data</th>
                 <th title="Mau menerima info pajak lewat email">Info email</th>
                 <th>Email link</th>
@@ -83,6 +86,20 @@ export default async function DownloadsPage({ searchParams }: PageProps<"/admin/
                     <Link href={routes.resource(r.resourceSlug)} target="_blank">
                       {r.resourceTitle}
                     </Link>
+                  </td>
+                  <td className="adm-source">
+                    {r.journey ? (
+                      <details>
+                        <summary>
+                          {journeySource(r.journey)} · {r.journey.pages.length} hlm
+                        </summary>
+                        <div style={{ minWidth: 260, marginTop: 8, whiteSpace: "normal" }}>
+                          <JourneyView journey={r.journey} />
+                        </div>
+                      </details>
+                    ) : (
+                      <span className="adm-muted">{journeySource(null)}</span>
+                    )}
                   </td>
                   <td>{r.consentData ? "Ya" : "Tidak"}</td>
                   <td>{r.consentNews ? <span className="adm-pill on">Ya</span> : "Tidak"}</td>

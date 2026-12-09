@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
+import { currentJourney } from "@/components/analytics/journey";
 import { trackEvent } from "@/components/analytics/track";
 import { routes } from "@/modules/content/navigation";
 import type { DownloadField, DownloadFieldErrors } from "@/modules/resources/schema";
@@ -76,6 +77,7 @@ export function DownloadForm({
       slug,
       consentData: form.get("consentData") === "on",
       consentNews: form.get("consentNews") === "on",
+      journey: currentJourney(),
     };
     setStatus({ kind: "submitting" });
     setErrors({});
@@ -197,6 +199,7 @@ export function DownloadForm({
         <button className="btn btn-gold" type="submit" disabled={status.kind === "submitting"}>
           {status.kind === "submitting" ? "Mengirim…" : delivery === "email" ? "Kirim link ke email" : "Kirim & unduh"}
         </button>
+        <p className="gs">Bersama form ini kami menerima daftar halaman situs ini yang Anda buka, agar tim kami memahami kebutuhan Anda.</p>
       </form>
     </>
   );

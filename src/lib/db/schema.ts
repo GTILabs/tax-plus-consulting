@@ -1,4 +1,5 @@
 import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import type { Journey } from "@/modules/journey/types";
 
 export const consultationStatus = pgEnum("consultation_status", ["new", "contacted", "closed"]);
 
@@ -17,6 +18,8 @@ export const consultationRequests = pgTable(
     /** Topic slug from src/modules/consultations/topics.ts. */
     topic: text("topic").notNull().default("umum"),
     status: consultationStatus("status").notNull().default("new"),
+    /** Source and pages the visitor opened before sending the form (src/modules/journey); null when not recorded. */
+    journey: jsonb("journey").$type<Journey>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("consultation_requests_created_at_idx").on(t.createdAt)],
@@ -54,6 +57,8 @@ export const downloadRequests = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     downloadCount: integer("download_count").notNull().default(0),
     firstDownloadAt: timestamp("first_download_at", { withTimezone: true }),
+    /** Source and pages the visitor opened before sending the form (src/modules/journey); null when not recorded. */
+    journey: jsonb("journey").$type<Journey>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("download_requests_created_at_idx").on(t.createdAt), index("download_requests_email_idx").on(t.email)],

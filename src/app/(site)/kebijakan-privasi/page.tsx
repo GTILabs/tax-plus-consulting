@@ -36,6 +36,13 @@ export default async function PrivacyPage() {
             dibuka dan kecepatan muat) untuk memperbaiki situs. Statistik ini tidak memakai cookie pelacak dan tidak
             mengidentifikasi Anda secara pribadi.
           </p>
+          <p>
+            Selama Anda menjelajah, browser Anda sendiri menyimpan catatan halaman situs ini yang Anda buka beserta
+            sumber kunjungan (misalnya mesin pencari atau tautan kampanye), paling banyak 30 halaman dan selama 30 hari.
+            Catatan ini memakai penyimpanan lokal browser, bukan cookie, dan tidak dikirim ke mana pun. Catatan baru
+            kami terima bila Anda mengirim form konsultasi atau form unduhan, agar tim kami memahami kebutuhan Anda
+            sebelum menghubungi. Anda dapat menghapusnya kapan saja dengan menghapus data situs di pengaturan browser.
+          </p>
           <h3>Untuk apa data dipakai</h3>
           <ul>
             <li>Menghubungi Anda kembali dan menyiapkan konsultasi awal.</li>

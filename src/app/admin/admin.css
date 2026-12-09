@@ -243,6 +243,11 @@
 .adm-dl dt{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .adm-dl dd{margin:2px 0 0;font-weight:600;word-break:break-word}
 .adm-message{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:14px 16px;line-height:1.6}
+.adm-journey{margin:0;padding-left:22px;display:grid;gap:6px;font-size:14px}
+.adm-journey li{padding-left:4px}
+.adm-journey a{font-weight:600;word-break:break-all}
+.adm-journey .adm-muted{display:block;font-size:12px}
+.adm-source{font-size:13px;white-space:nowrap}
 .adm-hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 .adm-inbox{display:flex;align-items:center;gap:16px;text-decoration:none}
 .adm-inbox span:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1}

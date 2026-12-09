@@ -57,6 +57,7 @@ export async function requestDownload(input: DownloadInput): Promise<{ result: D
       whatsapp: input.whatsapp,
       consentData: input.consentData,
       consentNews: input.consentNews,
+      journey: input.journey,
       delivery,
       tokenHash: hash(token),
       expiresAt,

@@ -1,4 +1,5 @@
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
+import { JourneyTracker } from "@/components/analytics/JourneyTracker";
 import { JsonLd } from "@/components/sections/Faq";
 import { articleWhatsappMessage } from "@/modules/content/articles";
 import { getArticles, getServices, getSite, getTeam, serviceWhatsappMessage, waLink } from "@/modules/content/data";
@@ -70,6 +71,7 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
     <>
       <JsonLd data={organization} />
       <GoogleAnalytics />
+      <JourneyTracker />
       <SiteHeader services={services.map((s) => ({ slug: s.slug, name: s.name, description: s.subtitle }))} consultHref={waLink(site, site.messages.freeConsult)}
         hasResources={resources.length > 0}
       />
