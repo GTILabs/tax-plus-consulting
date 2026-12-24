@@ -2,8 +2,9 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 import type { getDb } from "@/lib/db";
-import { cmsEntries, cmsRedirects, downloadRequests } from "@/lib/db/schema";
+import { cmsEntries, cmsRedirects, downloadRequests, themeTemplates } from "@/lib/db/schema";
 import type { CollectionKey } from "@/modules/cms/collections";
+import type { Condition, TemplateDoc } from "@/modules/theme/registry";
 import { routes } from "@/modules/content/navigation";
 
 type Db = ReturnType<typeof getDb>;
@@ -55,8 +56,24 @@ export async function renameReferences(tx: Tx, collection: CollectionKey, from: 
           from jsonb_array_elements(${cmsEntries.data}->'articles') with ordinality as a(item, n)))`,
       })
       .where(and(resources, sql`${cmsEntries.data}->'articles' @> to_jsonb(array[${from}::text])`));
+    await renameCondition(tx, "article", from, to);
   } else if (collection === "resources") {
     // Download links already emailed are checked against the slug they were made for.
     await tx.update(downloadRequests).set({ resourceSlug: to }).where(eq(downloadRequests.resourceSlug, from));
+  }
+}
+
+/** Theme Builder conditions name articles by slug and categories by name; follow a rename. */
+export async function renameCondition(tx: Tx, type: "article" | "category", from: string, to: string) {
+  const fix = (list: Condition[]) => list.map((c) => (c.type === type && c.value === from ? { ...c, value: to } : c));
+  const fixDoc = (doc: unknown) => {
+    const d = doc as TemplateDoc | null;
+    return d && { ...d, include: fix(d.include), exclude: fix(d.exclude) };
+  };
+  for (const row of await tx.select().from(themeTemplates)) {
+    const next = { draft: fixDoc(row.draft), published: fixDoc(row.published) };
+    if (JSON.stringify(next) !== JSON.stringify({ draft: row.draft, published: row.published })) {
+      await tx.update(themeTemplates).set(next).where(eq(themeTemplates.id, row.id));
+    }
   }
 }

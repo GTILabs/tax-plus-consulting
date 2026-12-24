@@ -6,12 +6,13 @@ import { refresh, updateTag } from "next/cache";
 import type { z } from "zod";
 import { getDb } from "@/lib/db";
 import { cmsEntries, cmsSettings } from "@/lib/db/schema";
-import { pgCode, UNIQUE_VIOLATION } from "@/lib/db/errors";
+import { pgCode, UNDEFINED_TABLE, UNIQUE_VIOLATION } from "@/lib/db/errors";
 import { requireAdmin } from "@/modules/admin/session";
-import { entryPath, recordMove, renameReferences } from "@/modules/pages/moves";
+import { entryPath, recordMove, renameCondition, renameReferences } from "@/modules/pages/moves";
 import { isLegacySource } from "@/modules/pages/paths";
 import { SLUG } from "@/modules/pages/registry";
 import { REDIRECTS_TAG } from "@/modules/pages/repo";
+import { THEME_TAG } from "@/modules/theme/repo";
 import { collections, isCollectionKey, isSettingsKey, permissionFor, settings } from "./collections";
 import { MAX_UPLOAD_BYTES, schemaFor, type Field, type FileValue } from "./fields";
 import { collectionTag, listEntries, settingsTag } from "./repo";
@@ -117,6 +118,8 @@ export async function saveEntry(input: { collection: string; id: string | null; 
     if (pgCode(error) === UNIQUE_VIOLATION && "slugField" in def) {
       return invalid({ [def.slugField]: "Slug ini sudah dipakai item lain." });
     }
+    // Only a slug change needs the newer tables (redirects, templates); it was rolled back.
+    if (pgCode(error) === UNDEFINED_TABLE) return { ok: false, error: "Slug belum bisa diubah karena database belum diperbarui. Jalankan migrasi database terlebih dahulu." };
     throw error;
   }
   if (renamedFrom) {
@@ -127,10 +130,16 @@ export async function saveEntry(input: { collection: string; id: string | null; 
       })
       .where(and(eq(cmsEntries.collection, "articles"), sql`${cmsEntries.data}->>'category' = ${renamedFrom}`));
     updateTag(collectionTag("articles"));
+    await renameCondition(db, "category", renamedFrom, String(data.name)).catch((error) => {
+      // No templates yet to rename in.
+      if (pgCode(error) !== UNDEFINED_TABLE) throw error;
+    });
+    updateTag(THEME_TAG);
   }
   updateTag(collectionTag(input.collection));
   if (moved) {
     updateTag(REDIRECTS_TAG);
+    updateTag(THEME_TAG);
     updateTag(collectionTag("resources"));
   }
   return { ok: true, id: input.id };
