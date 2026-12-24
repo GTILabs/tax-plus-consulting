@@ -309,7 +309,10 @@ function ObjectsControl({
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const titleOf = (item: Record<string, unknown>, i: number) => {
     const t = field.titleField ? item[field.titleField] : undefined;
-    return typeof t === "string" && t.trim() ? t : `${noun[0].toUpperCase()}${noun.slice(1)} ${i + 1}`;
+    if (typeof t === "string" && t.trim()) return t;
+    const fallback = field.fields.find((f) => f.name === field.titleFallback);
+    const option = fallback?.type === "select" && fallback.options.find((o) => o.value === item[fallback.name]);
+    return option ? option.label : `${noun[0].toUpperCase()}${noun.slice(1)} ${i + 1}`;
   };
   return (
     <div className="adm-objs">
