@@ -34,6 +34,10 @@ export function adminNav(role: Role): AdminNavGroup[] {
           .map((c) => ({ href: `/admin/content/${c.key}`, label: c.label, icon: c.icon })),
       ],
     },
+    can(role, "pages") && {
+      title: "Tampilan",
+      items: [{ href: "/admin/theme-builder", label: "Theme Builder", icon: "grid" }],
+    },
     can(role, "settings") && {
       title: "Pengaturan",
       items: Object.values(settings).map((s) => ({ href: `/admin/settings/${s.key}`, label: s.label, icon: s.icon })),
