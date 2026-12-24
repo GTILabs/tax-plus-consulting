@@ -57,7 +57,7 @@
 .adm-table td.t-main a{font-weight:700;color:var(--navy);text-decoration:none}
 .adm-table td.t-main a:hover{text-decoration:underline}
 .adm-table td.t-act{text-align:right;white-space:nowrap}
-.adm-table img{display:block;width:48px;height:48px;object-fit:cover;border-radius:8px;background:var(--soft)}
+.adm-table img{display:block;width:48px;max-width:none;height:48px;object-fit:cover;border-radius:8px;background:var(--soft)}
 .adm-scroll{overflow-x:auto;border-radius:12px}
 .adm-empty{padding:36px;text-align:center;color:var(--muted)}
 .adm-pill{display:inline-block;white-space:nowrap;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--muted)}
@@ -229,6 +229,17 @@
 .adm details>summary::after{content:none}
 .adm-obj>summary{justify-content:flex-start;font-weight:400}
 .adm-grid>.adm-card{margin-top:0}
+/* Activity log on the edit screen */
+.adm details.adm-log{margin-bottom:18px;padding:0}
+.adm details.adm-log>summary{display:flex;flex-wrap:wrap;justify-content:flex-start;font-weight:400;align-items:center;gap:4px 12px;padding:14px 22px;cursor:pointer;list-style:none}
+.adm-log>summary::-webkit-details-marker{display:none}
+.adm-log>summary b{color:var(--navy)}
+.adm-log>summary .more{margin-left:auto;font-size:14px;font-weight:600;color:var(--navy)}
+.adm-log[open]>summary .more{display:none}
+.adm-log ol{list-style:none;margin:0;padding:0 22px 8px;max-height:360px;overflow:auto;border-top:1px solid var(--line)}
+.adm-log li{padding:12px 0;font-size:14px}
+.adm-log li+li{border-top:1px solid var(--line)}
+.adm-log li small{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
 /* Consultations */
 .adm-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .adm-tabs a{display:inline-flex;gap:8px;align-items:center;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:14px;text-decoration:none;color:var(--ink)}

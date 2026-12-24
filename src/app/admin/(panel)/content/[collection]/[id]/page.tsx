@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { EntryEditor } from "@/components/admin/cms/Editors";
+import { ActivityLog } from "@/components/admin/cms/ActivityLog";
 import { PageHead } from "@/components/admin/PageHead";
 import { can } from "@/modules/admin/roles";
 import { requireAdmin } from "@/modules/admin/session";
+import { listActivity } from "@/modules/cms/activity";
 import { publicUrlFor } from "@/modules/cms/admin-links";
 import { collections, isCollectionKey, permissionFor, type CollectionDef } from "@/modules/cms/collections";
 import { emptyData } from "@/modules/cms/fields";
@@ -36,6 +38,7 @@ export default async function EditEntryPage({ params, searchParams }: PageProps<
         )}
       </PageHead>
       {saved && <p className="adm-msg ok" style={{ marginBottom: 16 }}>Tersimpan.</p>}
+      {collection === "articles" && <ActivityLog fields={def.fields} items={await listActivity(entry.id)} />}
       <EntryEditor
         key={entry.updatedAt.toISOString()}
         collection={collection}

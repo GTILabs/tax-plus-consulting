@@ -13,6 +13,7 @@ import { isLegacySource } from "@/modules/pages/paths";
 import { SLUG } from "@/modules/pages/registry";
 import { REDIRECTS_TAG } from "@/modules/pages/repo";
 import { THEME_TAG } from "@/modules/theme/repo";
+import { changedFields, logActivity } from "./activity";
 import { collections, isCollectionKey, isSettingsKey, permissionFor, settings } from "./collections";
 import { MAX_UPLOAD_BYTES, schemaFor, type Field, type FileValue } from "./fields";
 import { collectionTag, listEntries, settingsTag } from "./repo";
@@ -80,13 +81,16 @@ export async function saveEntry(input: { collection: string; id: string | null; 
     }
   }
   let moved = false;
+  /** The entry as it was before this save, for the activity log. */
+  let before: { data: unknown; status: "draft" | "published" } | null = null;
   try {
     if (input.id) {
       const { id, collection } = input;
       const isEntry = and(eq(cmsEntries.id, id), eq(cmsEntries.collection, collection));
       const found = await db.transaction(async (tx) => {
-        const [old] = await tx.select({ slug: cmsEntries.slug, status: cmsEntries.status }).from(cmsEntries).where(isEntry).for("update");
+        const [old] = await tx.select({ slug: cmsEntries.slug, status: cmsEntries.status, data: cmsEntries.data }).from(cmsEntries).where(isEntry).for("update");
         if (!old) return false;
+        before = { data: old.data, status: old.status };
         await tx.update(cmsEntries).set({ data, slug, status, updatedAt: new Date(), updatedBy: admin.id }).where(isEntry);
         if (!old.slug || !slug || old.slug === slug) return true;
         await renameReferences(tx, collection, old.slug, slug);
@@ -121,6 +125,9 @@ export async function saveEntry(input: { collection: string; id: string | null; 
     // Only a slug change needs the newer tables (redirects, templates); it was rolled back.
     if (pgCode(error) === UNDEFINED_TABLE) return { ok: false, error: "Slug belum bisa diubah karena database belum diperbarui. Jalankan migrasi database terlebih dahulu." };
     throw error;
+  }
+  if (input.collection === "articles" && input.id) {
+    await logActivity({ entryId: input.id, userId: admin.id, from: before, to: status, fields: before ? changedFields(def.fields, before, data) : null });
   }
   if (renamedFrom) {
     await db
