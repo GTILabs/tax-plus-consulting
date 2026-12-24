@@ -5,12 +5,14 @@ import { articleWhatsappMessage } from "@/modules/content/articles";
 import { getArticles, getServices, getSite, getTeam, serviceWhatsappMessage, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 import { SITE_NAME, siteUrl } from "@/modules/content/site";
-import { getResources } from "@/modules/resources/data";
 import { getPageLinks } from "@/modules/pages/service";
+import { SiteHeaderTemplate } from "@/components/theme/SiteHeaderTemplate";
+import { TemplateSwitch } from "@/components/theme/TemplateSwitch";
+import type { TemplateDoc } from "@/modules/theme/registry";
+import { getTheme } from "@/modules/theme/service";
 import { BackToTop } from "./BackToTop";
 import { GatePanels } from "./GatePanels";
 import { SiteFooter } from "./SiteFooter";
-import { SiteHeader } from "./SiteHeader";
 import { WhatsAppFloat } from "./WhatsAppFloat";
 
 /** From the deed of establishment ("18 Agustus 2022" in the CMS general settings). */
@@ -18,9 +20,31 @@ const FOUNDING_DATE = "2022-08-18";
 /** Greater Bandung, where clients can meet at the office; consultations also run online. */
 const AREA_SERVED = ["Kota Bandung", "Kabupaten Bandung", "Kabupaten Bandung Barat", "Kota Cimahi", "Jawa Barat"];
 
+/** Theme Builder preview: the template being edited in place of the live one. */
+type ThemeOverride = { header?: TemplateDoc; footer?: TemplateDoc };
+
+/** The header or footer that applies to the page being shown. */
+async function ThemePart({ part, theme }: { part: "header" | "footer"; theme?: ThemeOverride }) {
+  const Part = part === "header" ? SiteHeaderTemplate : SiteFooter;
+  const override = theme?.[part];
+  const uncounted = !!theme;
+  if (override) return <Part doc={override} preview uncounted />;
+  const { base, special } = await getTheme(part);
+  if (!special.length) return <Part doc={base} uncounted={uncounted} />;
+  return (
+    <TemplateSwitch
+      matchers={special.map((t) => t.matcher)}
+      templates={special.map((t) => (
+        <Part key={t.id} doc={t.doc} uncounted={uncounted} />
+      ))}
+      base={<Part doc={base} uncounted={uncounted} />}
+    />
+  );
+}
+
 /** Header, footer, photo panels and floating buttons around every public page (also the 404). */
-export async function SiteShell({ children }: { children: React.ReactNode }) {
-  const [site, services, articles, { pioneer }, resources, links] = await Promise.all([getSite(), getServices(), getArticles(), getTeam(), getResources(), getPageLinks()]);
+export async function SiteShell({ children, theme }: { children: React.ReactNode; theme?: ThemeOverride }) {
+  const [site, services, articles, { pioneer }, links] = await Promise.all([getSite(), getServices(), getArticles(), getTeam(), getPageLinks()]);
   /** Opening WhatsApp message per page, so the floating button carries the page's context. */
   const waLinks: Record<string, string> = Object.fromEntries([
     ...services.map((s) => [routes.service(s.slug), waLink(site, serviceWhatsappMessage(s))]),
@@ -71,17 +95,16 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <JsonLd data={organization} />
-      <GoogleAnalytics />
-      <JourneyTracker />
-      <SiteHeader
-        links={links}
-        services={services.map((s) => ({ slug: s.slug, name: s.name, description: s.subtitle }))}
-        consultHref={waLink(site, site.messages.freeConsult)}
-        hasResources={resources.length > 0}
-      />
+      {!theme && (
+        <>
+          <GoogleAnalytics />
+          <JourneyTracker />
+        </>
+      )}
+      <ThemePart part="header" theme={theme} />
       <main id="app">{children}</main>
       <GatePanels />
-      <SiteFooter />
+      <ThemePart part="footer" theme={theme} />
       <BackToTop />
       <WhatsAppFloat links={waLinks} fallback={waLink(site)} />
     </>

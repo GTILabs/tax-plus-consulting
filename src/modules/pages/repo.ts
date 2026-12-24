@@ -9,7 +9,7 @@ export const PAGES_TAG = "cms:pages";
 export const REDIRECTS_TAG = "cms:redirects";
 
 /** Without the migration the site keeps working with the default pages instead of failing. */
-async function orEmpty<T>(query: Promise<T[]>): Promise<T[]> {
+export async function orEmpty<T>(query: Promise<T[]>): Promise<T[]> {
   try {
     return await query;
   } catch (error) {

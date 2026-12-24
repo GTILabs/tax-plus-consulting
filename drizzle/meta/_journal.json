@@ -64,6 +64,13 @@
       "when": 1798122611802,
       "tag": "0008_pages_redirects",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798123206048,
+      "tag": "0009_theme_templates",
+      "breakpoints": true
     }
   ]
 }

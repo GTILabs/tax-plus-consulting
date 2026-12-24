@@ -182,6 +182,25 @@ export const cmsRedirects = pgTable("cms_redirects", {
   createdBy: uuid("created_by").references(() => adminUsers.id, { onDelete: "set null" }),
 });
 
+/**
+ * Theme Builder templates (src/modules/theme). `published` is what visitors see, `draft` holds
+ * unpublished changes; both are validated by parseDoc. The built-in template of a part has the id
+ * "<part>-default" and a row only once it has been edited.
+ */
+export const themeTemplates = pgTable("theme_templates", {
+  id: text("id").primaryKey(),
+  /** header, footer or post. */
+  part: text("part").notNull(),
+  name: text("name").notNull(),
+  draft: jsonb("draft"),
+  published: jsonb("published"),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => adminUsers.id, { onDelete: "set null" }),
+});
+
+export type ThemeTemplateRow = typeof themeTemplates.$inferSelect;
 export type CmsPageRow = typeof cmsPages.$inferSelect;
 export type CmsRedirect = typeof cmsRedirects.$inferSelect;
 export type AdminUser = typeof adminUsers.$inferSelect;
