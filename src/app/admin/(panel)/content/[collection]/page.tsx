@@ -7,6 +7,13 @@ import { displayValue, fieldOf, imageOf } from "@/modules/cms/admin-view";
 import { collections, isCollectionKey, permissionFor, type CollectionDef } from "@/modules/cms/collections";
 import { listEntries } from "@/modules/cms/repo";
 
+/** Articles only: published and draft articles on their own tab. */
+const TABS = [
+  { key: "", label: "Semua" },
+  { key: "published", label: "Tayang" },
+  { key: "draft", label: "Draf" },
+] as const;
+
 const updatedFmt = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" });
 
 export async function generateMetadata({ params }: PageProps<"/admin/content/[collection]">) {
@@ -19,10 +26,21 @@ export default async function CollectionPage({ params, searchParams }: PageProps
   if (!isCollectionKey(collection)) notFound();
   const def: CollectionDef = collections[collection];
   await requireAdmin(permissionFor(def));
-  const { q } = await searchParams;
+  const { q, status } = await searchParams;
   const query = typeof q === "string" ? q.trim().toLowerCase() : "";
   const all = await listEntries(collection);
-  const rows = query ? all.filter((r) => JSON.stringify(r.data).toLowerCase().includes(query)) : all;
+  const found = query ? all.filter((r) => JSON.stringify(r.data).toLowerCase().includes(query)) : all;
+  const isArticles = collection === "articles";
+  const tab = isArticles ? (TABS.find((t) => t.key === status)?.key ?? "") : "";
+  const published = found.filter((r) => r.status === "published");
+  const drafts = found.filter((r) => r.status === "draft");
+  // Drafts carry a planned date, often in the future: listed after the published articles, not between them.
+  const rows = !isArticles ? found : tab === "published" ? published : tab === "draft" ? drafts : [...published, ...drafts];
+  const counts = { "": found.length, published: published.length, draft: drafts.length };
+  const tabHref = (key: string) => {
+    const params = new URLSearchParams({ ...(key && { status: key }), ...(query && { q: query }) });
+    return `/admin/content/${collection}${params.size ? `?${params}` : ""}`;
+  };
   const manual = def.order === "manual" && !query;
   const columns = def.columns ?? [];
 
@@ -36,6 +54,7 @@ export default async function CollectionPage({ params, searchParams }: PageProps
       {all.length > 8 && (
         <form className="adm-search">
           <input type="search" name="q" defaultValue={query} placeholder={`Cari ${def.label.toLowerCase()}…`} aria-label={`Cari ${def.label}`} />
+          {tab && <input type="hidden" name="status" value={tab} />}
           <button className="adm-btn ghost">Cari</button>
           {query && (
             <Link className="adm-btn ghost" href={`/admin/content/${collection}`}>
@@ -44,20 +63,29 @@ export default async function CollectionPage({ params, searchParams }: PageProps
           )}
         </form>
       )}
+      {isArticles && all.length > 0 && (
+        <nav className="adm-tabs" aria-label="Filter status">
+          {TABS.map((t) => (
+            <Link key={t.key} href={tabHref(t.key)} className={tab === t.key ? "on" : undefined} aria-current={tab === t.key ? "page" : undefined}>
+              {t.label} <span>{counts[t.key]}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
       {rows.length === 0 ? (
-        <div className="adm-card adm-empty">{query ? "Tidak ada yang cocok." : `Belum ada ${def.singular}.`}</div>
+        <div className="adm-card adm-empty">{query || tab ? "Tidak ada yang cocok." : `Belum ada ${def.singular}.`}</div>
       ) : (
         <div className="adm-scroll">
           <table className="adm-table">
             <thead>
               <tr>
-                {def.imageField && <th aria-label="Gambar" />}
+                {def.imageField && <th aria-label="Gambar" style={{ width: 76 }} />}
                 <th>{fieldOf(def, def.titleField)?.label ?? "Judul"}</th>
                 {columns.map((c) => (
                   <th key={c}>{fieldOf(def, c)?.label}</th>
                 ))}
                 {def.drafts && <th>Status</th>}
-                <th>Diubah</th>
+                {!isArticles && <th>Diubah</th>}
                 {manual && <th aria-label="Urutan" />}
               </tr>
             </thead>
@@ -86,7 +114,7 @@ export default async function CollectionPage({ params, searchParams }: PageProps
                         <span className={row.status === "published" ? "adm-pill on" : "adm-pill warn"}>{row.status === "published" ? "Tayang" : "Draf"}</span>
                       </td>
                     )}
-                    <td className="adm-muted">{updatedFmt.format(row.updatedAt)}</td>
+                    {!isArticles && <td className="adm-muted">{updatedFmt.format(row.updatedAt)}</td>}
                     {manual && (
                       <td className="t-act">
                         <form action={moveEntry.bind(null, collection, row.id, -1)} style={{ display: "inline" }}>
