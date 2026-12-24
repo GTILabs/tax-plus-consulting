@@ -111,6 +111,18 @@ optimistic redirect, every page and Server Action re-checks the session and the 
 - **Collections and settings** are declared in `src/modules/cms/collections.ts`. Each one is a list of field
   definitions (`src/modules/cms/fields.ts`) that generates the admin form, the Zod validation and the data type the
   site reads. Adding a field there is enough to make it editable.
+- **Page and Redirect** (super admin only, `src/modules/pages`): title, H1, SEO title, meta description, keyword target,
+  slug, share image and noindex of the site's own pages. Defaults are in `registry.ts`; `cms_pages` stores only what was
+  edited. Pages whose slug can change are rendered by `src/app/(site)/[...path]`, which then tries `cms_redirects`, then
+  404s. Changing the slug of a page, service, article or download adds a permanent redirect automatically. Link to these
+  pages with `getPageLinks()`, not a hardcoded path.
+- **Theme Builder** (super admin only, `src/modules/theme`): header, footer and article view as templates, a list of
+  widgets with settings and display conditions. `registry.ts` declares the parts, their widgets (as CMS fields) and the
+  built-in templates; `theme_templates` stores only templates that were changed or added, each with a `draft` and a
+  `published` version. The editor saves drafts as you type and shows them through `/theme-preview/[id]`; the site only
+  reads `published`. Layouts don't know the path, so `TemplateSwitch` picks the header and footer on the client side
+  of the prerendered page; the article template is picked on the server. To add a widget: declare it in `registry.ts` and render
+  it in `SiteHeader`, `SiteFooter` or `ArticleView`.
 - **Storage:** one row per item in `cms_entries` (`data` is JSON), one row per settings group in `cms_settings`.
   Rich text is sanitized on save (`src/modules/cms/sanitize.ts`). Uploads go to Vercel Blob; photos are resized to
   2000 px and converted to WebP in the browser first.

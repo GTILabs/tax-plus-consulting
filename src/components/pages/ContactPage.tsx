@@ -1,23 +1,14 @@
-import type { Metadata } from "next";
 import { ConsultSection } from "@/components/sections/ConsultSection";
 import { DownloadSection } from "@/components/sections/DownloadSection";
 import { LocationSection } from "@/components/sections/LocationSection";
-import { Mark, PageHero } from "@/components/sections/PageHero";
+import { PageHero, PageTitle } from "@/components/sections/PageHero";
 import { SocialSection } from "@/components/sections/SocialSection";
 import { Icon } from "@/components/ui/icons";
-import { routes } from "@/modules/content/navigation";
 import { getSite, waLink } from "@/modules/content/data";
+import { getPage } from "@/modules/pages/service";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { contact } = await getSite();
-  return {
-    title: "Kontak",
-    description: `Hubungi TaxPlus Consulting di Bojongsoang, Kabupaten Bandung. Konsultasi awal 15 menit tanpa biaya lewat WhatsApp ${contact.whatsappDisplay} atau datang ke kantor.`,
-    alternates: { canonical: routes.contact },
-  };
-}
-
-export default async function ContactPage() {
+export async function ContactPage() {
+  const page = await getPage("contact");
   const site = await getSite();
   const { contact } = site;
   const [emailUser, emailDomain] = contact.email.split("@");
@@ -27,15 +18,9 @@ export default async function ContactPage() {
   return (
     <>
       <PageHero
-        crumbs={[{ label: "Kontak" }]}
-        kicker="Kontak"
-        title={
-          <>
-            Mari bicarakan{" "}
-            <br />
-            <Mark>pajak Anda.</Mark>
-          </>
-        }
+        crumbs={[{ label: page.title }]}
+        kicker={page.title}
+        title={<PageTitle page={page} />}
         sub="Konsultasi awal 15 menit tanpa biaya. Datang ke kantor, atau cukup lewat WhatsApp."
         photo="/images/photos/office-reception.jpg"
         blurPhoto

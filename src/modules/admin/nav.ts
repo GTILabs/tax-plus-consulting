@@ -22,9 +22,21 @@ export function adminNav(role: Role): AdminNavGroup[] {
     },
     {
       title: "Konten",
-      items: Object.values(collections)
-        .filter((c) => can(role, permissionFor(c)))
-        .map((c) => ({ href: `/admin/content/${c.key}`, label: c.label, icon: c.icon })),
+      items: [
+        ...(can(role, "pages")
+          ? [
+              { href: "/admin/pages", label: "Page", icon: "form" as const },
+              { href: "/admin/redirects", label: "Redirect", icon: "trend" as const },
+            ]
+          : []),
+        ...Object.values(collections)
+          .filter((c) => can(role, permissionFor(c)))
+          .map((c) => ({ href: `/admin/content/${c.key}`, label: c.label, icon: c.icon })),
+      ],
+    },
+    can(role, "pages") && {
+      title: "Tampilan",
+      items: [{ href: "/admin/theme-builder", label: "Theme Builder", icon: "grid" }],
     },
     can(role, "settings") && {
       title: "Pengaturan",

@@ -556,7 +556,7 @@ ul.ticks.big li{font-size:17px;padding-left:30px}
 .gp-go{padding-left:54px}
 .gp:hover .gp-go{transform:none!important}
 .gp{min-height:320px!important}
-footer.site .cols>div:first-child img{height:44px!important;margin-bottom:16px!important;display:block}
+footer.site .cols>.ft-brand img{height:44px!important;margin-bottom:16px!important;display:block}
 .ft-tag{display:grid;gap:4px;line-height:1.5}
 .ft-tag span{color:#3E4760;font-size:15px}
 .ft-tag em{font-family:var(--f-head);font-style:italic;font-weight:600;font-size:17px;color:var(--navy)}
@@ -568,8 +568,8 @@ footer.site .ft-ct a{display:inline;padding:5px 0 0;color:#3E4760}
 .ft-soc{display:flex;gap:10px;margin-top:18px}
 footer.site .ft-soc a{width:40px;height:40px;border-radius:50%;background:var(--navy);color:var(--gold);display:grid;place-items:center;padding:0;transition:background .2s}
 footer.site .ft-soc a:hover{background:var(--gold);color:var(--navy)!important}
-footer.site .cols>div:first-child{text-align:center;display:flex;flex-direction:column;align-items:center}
-footer.site .cols>div:first-child img{margin-left:auto;margin-right:auto}
+footer.site .cols>.ft-brand{text-align:center;display:flex;flex-direction:column;align-items:center}
+footer.site .cols>.ft-brand img{margin-left:auto;margin-right:auto}
 .ft-tag{justify-items:center}
 .ft-tag em{font-size:18px;margin-top:4px;position:relative;padding:0 6px}
 footer.site .member{width:100%}
@@ -715,7 +715,7 @@ form.f [aria-invalid="true"]{border-color:#B4412F}
 /* privacy page */
 .ar-body.pv{padding-bottom:64px}.ar-body a{color:var(--navy);font-weight:600}
 /* the logo PNG has a white background; blend it into the light footer */
-footer.site .cols>div:first-child img{mix-blend-mode:multiply}
+footer.site .cols>.ft-brand img{mix-blend-mode:multiply}
 /* member logos */
 .m-logo img{width:auto;height:auto;max-height:62px}.m-logo.big img{max-height:88px}
 /* back to top: navy circle above the WhatsApp button */
@@ -779,9 +779,9 @@ nav.main .cta-top{margin-left:8px}
 /* Footer, 5 columns: between 821 and 1180 px the contact block takes its own row so the email address is not cut off. */
 @media (min-width:821px) and (max-width:1180px){
   footer .cols{grid-template-columns:1.4fr 1fr .9fr .9fr}
-  footer .cols>div:last-child{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 40px;padding-top:20px;border-top:1px solid var(--line)}
-  footer .cols>div:last-child h4{flex-basis:100%;margin-bottom:0}
-  footer .cols>div:last-child .ft-ct{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px;flex:1 1 600px;margin:0}
+  footer .cols>.ft-contact{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 40px;padding-top:20px;border-top:1px solid var(--line)}
+  footer .cols>.ft-contact h4{flex-basis:100%;margin-bottom:0}
+  footer .cols>.ft-contact .ft-ct{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px;flex:1 1 600px;margin:0}
 }
 .ft-ct li>span:last-child,.ft-ct li>a{overflow-wrap:anywhere}
 
@@ -856,3 +856,45 @@ nav.main .cta-top{margin-left:8px}
   .fsteps.f3 .fcard{align-items:flex-start;text-align:left}
   .fsteps.f3 li:not(:last-child)::after{content:"";position:absolute;left:34px;top:72px;bottom:-22px;width:4px;background:var(--navy);opacity:.9}
 }
+
+/* Theme Builder: header and footer options, custom widgets. The built-in templates use none of these. */
+.mn{display:contents}
+nav.main .hd-text{font-size:14.5px;color:var(--muted);padding:8px 12px}
+.hd-soc{display:flex;gap:4px}nav.main .hd-soc a{padding:8px;display:grid;place-items:center;color:var(--navy)}
+header.site.static{position:relative}
+header.site.navy{background:var(--navy);border-bottom-color:rgba(255,255,255,.14)}
+header.site.navy .logo img,footer.site.navy .ft-brand>img{background:#fff;border-radius:8px;padding:4px 8px;mix-blend-mode:normal!important}
+header.site.navy .burger{color:#fff;border-color:rgba(255,255,255,.4)}
+@media (min-width:901px){
+  header.site.navy nav.main :is(.mn,.dd)>a:not(.btn),header.site.navy nav.main>a:not(.btn){color:#fff}
+  header.site.navy nav.main a[aria-current="page"]{background:rgba(255,255,255,.14)!important}
+  header.site.navy .hd-text{color:var(--on-navy)}header.site.navy .hd-soc a{color:var(--gold)}
+  header.site.reorder .in{justify-content:space-between}
+  header.site.reorder nav.main{display:contents}
+  header.site.reorder .mn{display:flex;gap:4px;align-items:center}
+}
+footer.site .cols.custom{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+footer.site .cols.custom>.ft-contact{grid-column:auto;display:block;padding-top:0;border-top:0}
+footer.site .cols.custom>.ft-contact .ft-ct{display:grid;grid-template-columns:1fr}
+.ft-text p{margin:0 0 10px}.ft-text a{display:inline;padding:0;text-decoration:underline}
+footer.site.navy{background:#0F2A66!important;color:var(--on-navy)!important}
+footer.site.navy h4{color:#fff!important}
+.cols.custom .ft-soc{flex-wrap:wrap}.cols.custom .ft-soc a{flex:none}
+footer.site.navy :is(.ft-tag span,.ft-ct a,.ft-ct span:not(.fi),.m-lbl){color:var(--on-navy)}
+footer.site.navy .ft-tag em{color:var(--gold)}
+footer.site.navy .cols a:hover{color:var(--gold)!important}
+footer.site.navy .member{border-top-color:rgba(255,255,255,.18)}
+/* Theme Builder: article options */
+.ar-wrap.w-narrow{max-width:640px}.ar-wrap.w-wide{max-width:920px}
+.ar-head.bg-white{background:#fff}
+.ar-head.bg-navy{background:var(--navy);border-bottom-color:var(--navy)}
+.ar-head.bg-navy :is(h1,.ar-crumb a,.ar-by b,.ar-by .ar-author){color:#fff}
+.ar-head.bg-navy :is(.ar-lead,.ar-by,.ar-crumb,.ar-role){color:var(--on-navy)}
+.ar-head .center{text-align:center}.ar-head .center .ar-by{justify-content:center;text-align:left}
+.ar-toc{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:0 0 28px;font-size:16px;line-height:1.5}
+.ar-toc b{display:block;color:var(--navy);margin-bottom:8px}.ar-toc ol{margin:0;padding-left:20px}.ar-toc li{margin-bottom:6px}.ar-toc li.sub{margin-left:18px;list-style:circle}
+.ar-body :is(h2,h3)[id]{scroll-margin-top:96px}
+.ar-share{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:26px 0;font-size:15px}
+.ar-share a{border:1px solid var(--line);border-radius:999px;padding:6px 14px;text-decoration:none;font-size:14px}.ar-share a:hover{background:var(--soft)}
+.ar-writer{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:28px 0;font-size:15.5px;line-height:1.6}
+.ar-writer img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:top;margin:0}.ar-writer b{color:var(--navy);display:block}.ar-writer p{margin:6px 0 0}

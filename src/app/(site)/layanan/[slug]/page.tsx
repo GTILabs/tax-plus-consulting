@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { FaqList, faqJsonLd, JsonLd } from "@/components/sections/Faq";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { FlowSection } from "@/components/sections/FlowSection";
@@ -11,15 +10,19 @@ import { OtherServices } from "@/components/sections/ServiceCards";
 import { Cross, Tick } from "@/components/ui/icons";
 import { getHome, getService, getServices, getSite, serviceWhatsappMessage, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
+import { getPageLinks, redirectOr404, serviceMetadata } from "@/modules/pages/service";
 
-/** Hero background per service (team photos until dedicated ones arrive). */
+/** Hero background per service icon, which stays when the slug changes (team photos until dedicated ones arrive). */
 const heroPhotos: Record<string, string> = {
-  "tax-compliance": "/images/photos/team/team-03.jpg",
-  "tax-accounting": "/images/photos/team/team-05.jpg",
-  "tax-management": "/images/photos/team/team-07.jpg",
-  "tax-audit": "/images/photos/team/team-09.jpg",
-  "tax-litigation": "/images/photos/team/team-08.jpg",
+  compliance: "/images/photos/team/team-03.jpg",
+  accounting: "/images/photos/team/team-05.jpg",
+  management: "/images/photos/team/team-07.jpg",
+  audit: "/images/photos/team/team-09.jpg",
+  litigation: "/images/photos/team/team-08.jpg",
 };
+
+/** The first visit to an address waits for its page, so redirects and 404s are sent with their real status. */
+export const ensureStatic = "navigation";
 
 export async function generateStaticParams() {
   return (await getServices()).map((s) => ({ slug: s.slug }));
@@ -28,29 +31,31 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/layanan/[slug]">): Promise<Metadata> {
   const service = await getService((await params).slug);
   if (!service) return {};
-  return {
-    title: service.seoTitle || `${service.name}: ${service.subtitle}`,
-    description: service.intro,
-    alternates: { canonical: routes.service(service.slug) },
-  };
+  return serviceMetadata(service, routes.service(service.slug));
 }
 
 export default async function ServicePage({ params }: PageProps<"/layanan/[slug]">) {
   const { slug } = await params;
-  const [service, site, { credentials }, downloads] = await Promise.all([getService(slug), getSite(), getHome(), resourcesForService(slug)]);
-  if (!service) notFound();
+  const [service, site, { credentials }, downloads, links] = await Promise.all([
+    getService(slug),
+    getSite(),
+    getHome(),
+    resourcesForService(slug),
+    getPageLinks(),
+  ]);
+  if (!service) return redirectOr404(routes.service(slug));
 
   const waMessage = serviceWhatsappMessage(service);
   // H1 in the words people search for; the service name then becomes the kicker.
   const [first, ...rest] = (service.headline || service.name).split(" ");
-  const isLitigation = service.slug === "tax-litigation";
+  const isLitigation = service.icon === "litigation";
 
   return (
     <>
       <JsonLd data={faqJsonLd(service.faqs)} />
       {/* 1. Hero */}
       <PageHero
-        crumbs={[{ label: "Layanan", href: routes.services }, { label: service.name }]}
+        crumbs={[{ label: links.services.title, href: links.services.href }, { label: service.name }]}
         kicker={service.headline ? service.name : service.subtitle}
         title={
           <>
@@ -58,7 +63,7 @@ export default async function ServicePage({ params }: PageProps<"/layanan/[slug]
           </>
         }
         sub={service.intro}
-        photo={heroPhotos[service.slug] ?? "/images/photos/team/team-03.jpg"}
+        photo={heroPhotos[service.icon] ?? "/images/photos/team/team-03.jpg"}
         actions={<HeroButtons waMessage={waMessage} />}
       />
 

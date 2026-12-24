@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { currentJourney } from "@/components/analytics/journey";
 import { trackEvent } from "@/components/analytics/track";
-import { routes } from "@/modules/content/navigation";
 import type { ConsultationField, ConsultationFieldErrors } from "@/modules/consultations/schema";
 import type { Topic } from "@/modules/consultations/topics";
 
@@ -18,7 +17,7 @@ type Status =
  * "Konsultasi gratis" form. The request is stored, then turned into a complete
  * WhatsApp message the visitor sends to the office.
  */
-export function ConsultationForm({ topics, whatsappHref }: { topics: Topic[]; whatsappHref: string }) {
+export function ConsultationForm({ topics, whatsappHref, privacyHref }: { topics: Topic[]; whatsappHref: string; privacyHref: string }) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [errors, setErrors] = useState<ConsultationFieldErrors>({});
   const topicRef = useRef<HTMLSelectElement>(null);
@@ -142,7 +141,7 @@ export function ConsultationForm({ topics, whatsappHref }: { topics: Topic[]; wh
       ) : (
         <p className="formnote">
           Pesan disusun otomatis untuk dikirim lewat WhatsApp. Data, termasuk daftar halaman situs ini yang Anda buka sebelumnya, hanya
-          dipakai untuk keperluan konsultasi (<Link href={routes.privacy}>Kebijakan Privasi</Link>).
+          dipakai untuk keperluan konsultasi (<Link href={privacyHref}>Kebijakan Privasi</Link>).
         </p>
       )}
     </form>

@@ -1,4 +1,5 @@
 import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import type { ImageValue } from "@/modules/cms/fields";
 import type { Journey } from "@/modules/journey/types";
 
 export const consultationStatus = pgEnum("consultation_status", ["new", "contacted", "closed"]);
@@ -149,5 +150,58 @@ export const cmsSettings = pgTable("cms_settings", {
   updatedBy: uuid("updated_by").references(() => adminUsers.id, { onDelete: "set null" }),
 });
 
+/**
+ * Titles, SEO and address of the site's own pages (super admin menu "Page"). One row per page,
+ * only once it has been edited; null = the default in src/modules/pages/registry.ts.
+ */
+export const cmsPages = pgTable("cms_pages", {
+  /** Page key from the registry ("about", "contact", ...). */
+  key: text("key").primaryKey(),
+  slug: text("slug").unique(),
+  title: text("title"),
+  heading: text("heading"),
+  headingMark: text("heading_mark"),
+  seoTitle: text("seo_title"),
+  metaDescription: text("meta_description"),
+  focusKeyword: text("focus_keyword"),
+  shareImage: jsonb("share_image").$type<ImageValue>(),
+  noindex: boolean("noindex").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => adminUsers.id, { onDelete: "set null" }),
+});
+
+/** Permanent redirects: "auto" when a slug changes, "manual" from the admin's Redirect screen. */
+export const cmsRedirects = pgTable("cms_redirects", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Old path, decoded, without a trailing slash: /artikel/judul-lama. */
+  source: text("source").notNull().unique(),
+  /** Path on this site or a full https:// address. */
+  target: text("target").notNull(),
+  kind: text("kind", { enum: ["auto", "manual"] }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by").references(() => adminUsers.id, { onDelete: "set null" }),
+});
+
+/**
+ * Theme Builder templates (src/modules/theme). `published` is what visitors see, `draft` holds
+ * unpublished changes; both are validated by parseDoc. The built-in template of a part has the id
+ * "<part>-default" and a row only once it has been edited.
+ */
+export const themeTemplates = pgTable("theme_templates", {
+  id: text("id").primaryKey(),
+  /** header, footer or post. */
+  part: text("part").notNull(),
+  name: text("name").notNull(),
+  draft: jsonb("draft"),
+  published: jsonb("published"),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => adminUsers.id, { onDelete: "set null" }),
+});
+
+export type ThemeTemplateRow = typeof themeTemplates.$inferSelect;
+export type CmsPageRow = typeof cmsPages.$inferSelect;
+export type CmsRedirect = typeof cmsRedirects.$inferSelect;
 export type AdminUser = typeof adminUsers.$inferSelect;
 export type CmsEntry = typeof cmsEntries.$inferSelect;

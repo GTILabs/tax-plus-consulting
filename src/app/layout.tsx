@@ -3,7 +3,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Source_Serif_4 } from "next/font/google";
 import { getSite } from "@/modules/content/data";
-import { indexable, SITE_NAME, siteUrl } from "@/modules/content/site";
+import { DEFAULT_SHARE_IMAGE, indexable, SITE_NAME, siteUrl } from "@/modules/content/site";
 import "./globals.css";
 
 const serif = Source_Serif_4({
@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: site.title,
       description: site.description,
       // Article pages set their own cover instead.
-      images: [{ url: "/images/og/taxplus-share.jpg", width: 1200, height: 630, alt: `${SITE_NAME}, kantor konsultan pajak di Bandung` }],
+      images: [DEFAULT_SHARE_IMAGE],
     },
     twitter: { card: "summary_large_image" },
     // Google Search Console ownership check, requested by the SEO team.

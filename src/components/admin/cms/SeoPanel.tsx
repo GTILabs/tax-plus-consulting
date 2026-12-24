@@ -52,7 +52,7 @@ export function SeoBadge({ checks }: { checks: Check[] }) {
   );
 }
 
-function Meter({ length, min, max, label }: { length: number; min: number; max: number; label: string }) {
+export function Meter({ length, min, max, label }: { length: number; min: number; max: number; label: string }) {
   const status: Status = length === 0 ? "bad" : length < min || length > max ? "ok" : "good";
   return (
     <div className={`adm-meter ${status}`} aria-label={`${label}: ${length} karakter, ideal ${min}–${max}`}>
@@ -66,12 +66,10 @@ function Meter({ length, min, max, label }: { length: number; min: number; max: 
 
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()} …` : s);
 
-function SearchPreview({ data, siteUrl }: { data: Data; siteUrl: string }) {
+/** The page as a Google result, on a phone or a computer. `path` holds the address segments after the domain. */
+export function SearchPreview({ title, description, siteUrl, path, date = "" }: { title: string; description: string; siteUrl: string; path: string[]; date?: string }) {
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
-  const title = articleSearchTitle({ title: str(data.title) || "Judul artikel", seoTitle: str(data.seoTitle) });
-  const description = articleSearchDescription({ excerpt: str(data.excerpt), metaDescription: str(data.metaDescription) });
   const host = new URL(siteUrl).host;
-  const date = str(data.publishedAt) ? new Date(`${str(data.publishedAt)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "";
   const mobile = device === "mobile";
   return (
     <div className="adm-serp-wrap">
@@ -92,21 +90,21 @@ function SearchPreview({ data, siteUrl }: { data: Data; siteUrl: string }) {
           <span>
             <b>TaxPlus Consulting</b>
             <small>
-              {host} › artikel › {str(data.slug) || "slug"}
+              {[host, ...path].join(" › ")}
             </small>
           </span>
         </div>
         <p className="t">{cut(title, mobile ? 78 : 62)}</p>
         <p className="d">
           {date && <span>{date} — </span>}
-          {description ? cut(description, mobile ? 120 : 158) : <i>Isi meta description atau ringkasan.</i>}
+          {description ? cut(description, mobile ? 120 : 158) : <i>Isi meta description.</i>}
         </p>
       </div>
     </div>
   );
 }
 
-function CheckList({ checks }: { checks: Check[] }) {
+export function CheckList({ checks }: { checks: Check[] }) {
   const order: Record<Status, number> = { bad: 0, ok: 1, good: 2 };
   const review = (src: string) => {
     const img = Array.from(document.querySelectorAll<HTMLImageElement>(".adm-rte-area img")).find((i) => i.getAttribute("src") === src);
@@ -188,7 +186,17 @@ export function SeoPanel({
       </div>
       {input("focusKeyword")}
       {input("relatedKeywords")}
-      <SearchPreview data={data} siteUrl={siteUrl} />
+      <SearchPreview
+        title={articleSearchTitle({ title: str(data.title) || "Judul artikel", seoTitle: str(data.seoTitle) })}
+        description={articleSearchDescription({ excerpt: str(data.excerpt), metaDescription: str(data.metaDescription) })}
+        siteUrl={siteUrl}
+        path={["artikel", str(data.slug) || "slug"]}
+        date={
+          str(data.publishedAt)
+            ? new Date(`${str(data.publishedAt)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+            : ""
+        }
+      />
       {input("seoTitle")}
       <Meter length={titleLength} min={30} max={TITLE_MAX} label="Panjang judul SEO" />
       <p className="adm-seo-slug">
