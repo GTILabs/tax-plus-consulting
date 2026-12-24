@@ -142,6 +142,26 @@ export const cmsEntries = pgTable(
   ],
 );
 
+/**
+ * "Riwayat aktivitas" on the edit screen of an article: one row per save that changed something
+ * (src/modules/cms/activity.ts). Deleted together with the entry.
+ */
+export const cmsEntryActivity = pgTable(
+  "cms_entry_activity",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => cmsEntries.id, { onDelete: "cascade" }),
+    action: text("action", { enum: ["created", "created_published", "updated", "published", "unpublished"] }).notNull(),
+    /** Names of the fields that changed; null when not recorded (edits from before the log existed). */
+    fields: jsonb("fields").$type<string[]>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid("created_by").references(() => adminUsers.id, { onDelete: "set null" }),
+  },
+  (t) => [index("cms_entry_activity_entry_idx").on(t.entryId, t.createdAt)],
+);
+
 /** Single-record CMS settings (contact details, homepage blocks, ...), keyed by name. */
 export const cmsSettings = pgTable("cms_settings", {
   key: text("key").primaryKey(),
@@ -241,4 +261,5 @@ export type LandingPageRow = typeof landingPages.$inferSelect;
 export type CmsPageRow = typeof cmsPages.$inferSelect;
 export type CmsRedirect = typeof cmsRedirects.$inferSelect;
 export type AdminUser = typeof adminUsers.$inferSelect;
+export type CmsEntryActivity = typeof cmsEntryActivity.$inferSelect;
 export type CmsEntry = typeof cmsEntries.$inferSelect;
