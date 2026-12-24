@@ -5,12 +5,14 @@ import { ContactPage } from "@/components/pages/ContactPage";
 import { FaqPage } from "@/components/pages/FaqPage";
 import { PrivacyPage } from "@/components/pages/PrivacyPage";
 import { TaxFormsPage } from "@/components/pages/TaxFormsPage";
+import { LandingView } from "@/components/landing/LandingView";
+import { getLandingPages, landingMetadata } from "@/modules/landing/service";
 import { movablePages, type PageKey } from "@/modules/pages/registry";
 import { getPages, pageMetadata, redirectOr404 } from "@/modules/pages/service";
 
 /*
  * Every address without a route of its own: pages at the slug a super admin gave them
- * (menu "Page"), then the redirects, then 404.
+ * (menu "Page"), landing pages, then the redirects, then 404.
  */
 
 /** The first visit to an address waits for its page, so redirects and 404s are sent with their real status. */
@@ -42,20 +44,27 @@ async function findPage(path: string) {
   return movablePages.find((key) => pages[key].href === path);
 }
 
+const findLanding = async (path: string) => (await getLandingPages()).find((l) => l.href === path);
+
 export async function generateStaticParams() {
-  const pages = await getPages();
-  return movablePages.map((key) => ({ path: [pages[key].slug] }));
+  const [pages, landings] = await Promise.all([getPages(), getLandingPages()]);
+  return [...movablePages.map((key) => pages[key].slug), ...landings.map((l) => l.href.slice(1))].map((slug) => ({ path: [slug] }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const key = await findPage(await pathOf(params));
-  return key ? pageMetadata(key) : {};
+  const path = await pathOf(params);
+  const key = await findPage(path);
+  if (key) return pageMetadata(key);
+  const landing = await findLanding(path);
+  return landing ? landingMetadata(landing) : {};
 }
 
 export default async function SitePage({ params }: Props) {
   const path = await pathOf(params);
   const key = await findPage(path);
   const View = key && views[key];
-  if (!View) return redirectOr404(path);
-  return <View />;
+  if (View) return <View />;
+  const landing = await findLanding(path);
+  if (landing) return <LandingView title={landing.title} doc={landing.doc} />;
+  return redirectOr404(path);
 }

@@ -201,6 +201,43 @@ export const themeTemplates = pgTable("theme_templates", {
 });
 
 export type ThemeTemplateRow = typeof themeTemplates.$inferSelect;
+/**
+ * Landing pages from the drag and drop editor (src/modules/landing). `published` is what visitors
+ * see, `draft` holds unpublished changes; both are validated by parseLanding.
+ */
+export const landingPages = pgTable("landing_pages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  seoTitle: text("seo_title").notNull().default(""),
+  metaDescription: text("meta_description").notNull().default(""),
+  focusKeyword: text("focus_keyword").notNull().default(""),
+  shareImage: jsonb("share_image").$type<ImageValue>(),
+  noindex: boolean("noindex").notNull().default(false),
+  draft: jsonb("draft"),
+  published: jsonb("published"),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => adminUsers.id, { onDelete: "set null" }),
+});
+
+/** Every published version of a landing page, newest kept (menu "Riwayat"). */
+export const landingVersions = pgTable(
+  "landing_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    pageId: uuid("page_id")
+      .notNull()
+      .references(() => landingPages.id, { onDelete: "cascade" }),
+    doc: jsonb("doc").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid("created_by").references(() => adminUsers.id, { onDelete: "set null" }),
+  },
+  (t) => [index("landing_versions_page_idx").on(t.pageId, t.createdAt)],
+);
+
+export type LandingPageRow = typeof landingPages.$inferSelect;
 export type CmsPageRow = typeof cmsPages.$inferSelect;
 export type CmsRedirect = typeof cmsRedirects.$inferSelect;
 export type AdminUser = typeof adminUsers.$inferSelect;

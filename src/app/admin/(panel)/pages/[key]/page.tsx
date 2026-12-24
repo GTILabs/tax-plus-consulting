@@ -4,6 +4,7 @@ import { PageHead } from "@/components/admin/PageHead";
 import { PageSeoEditor } from "@/components/admin/pages/PageSeoEditor";
 import { requireAdmin } from "@/modules/admin/session";
 import { siteUrl } from "@/modules/content/site";
+import { landingFields } from "@/modules/landing/registry";
 import { keywordsInUse, listAdminPages, lockedReason, type AdminPage } from "@/modules/pages/admin";
 import { fieldsFor, serviceFields } from "@/modules/pages/registry";
 
@@ -12,6 +13,7 @@ export const metadata = { title: "Judul & SEO" };
 /** Form values, with the texts in use now where nothing was typed yet. */
 function formData({ source }: AdminPage): Record<string, unknown> {
   if (source.type === "page") return source.page;
+  if (source.type === "landing") return source.row;
   const { data, slug } = source;
   return {
     slug,
@@ -30,7 +32,8 @@ export default async function PageSeoPage({ params }: PageProps<"/admin/pages/[k
   const page = pages.find((p) => p.key === key);
   if (!page) notFound();
   const { source } = page;
-  const fields = source.type === "page" ? fieldsFor(source.page.key) : serviceFields;
+  const fields = source.type === "page" ? fieldsFor(source.page.key) : source.type === "landing" ? landingFields : serviceFields;
+  const live = source.type !== "landing" || !!source.row.published;
   const values = formData(page);
   return (
     <>
@@ -45,12 +48,20 @@ export default async function PageSeoPage({ params }: PageProps<"/admin/pages/[k
           ) : undefined
         }
       >
-        <a className="adm-btn ghost" href={page.href} target="_blank" rel="noopener noreferrer">
-          Lihat di situs ↗
-        </a>
+        {source.type === "landing" && (
+          <Link className="adm-btn ghost" href={`/admin/landing/${source.row.id}`} prefetch={false}>
+            Edit tampilan
+          </Link>
+        )}
+        {live && (
+          <a className="adm-btn ghost" href={page.href} target="_blank" rel="noopener noreferrer">
+            Lihat di situs ↗
+          </a>
+        )}
       </PageHead>
       <PageSeoEditor
-        target={source.type === "page" ? { type: "page", key: source.page.key } : { type: "service", id: source.id }}
+        target={source.type === "page" ? { type: "page", key: source.page.key } : source.type === "landing" ? { type: "landing", id: source.row.id } : { type: "service", id: source.id }}
+        live={live}
         defaultTitle={source.type === "service" ? `${source.data.name}: ${source.data.subtitle}` : ""}
         fields={fields}
         initial={Object.fromEntries(fields.map((f) => [f.name, values[f.name]]))}

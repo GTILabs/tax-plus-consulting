@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { emptyData } from "@/modules/cms/fields";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import type { Block } from "@/modules/builder/widgets";
 import { articleSearch, pageSearchTitle, SEO_CODES } from "@/modules/content/seo";
 import { discardDraft, publishTemplate, saveDraft, savePageSearch } from "@/modules/theme/actions";
 import {
@@ -11,7 +11,6 @@ import {
   parts,
   widgetOf,
   widgetStart,
-  type Block,
   type Condition,
   type ConditionType,
   type PartKey,
@@ -19,34 +18,23 @@ import {
 } from "@/modules/theme/registry";
 import { FieldInput } from "../cms/FieldInput";
 import { SearchPreview } from "../cms/SeoPanel";
-import type { ToEditor, ToPreview } from "./preview-messages";
+import { BlockList } from "../builder/BlockList";
+import { blockErrors, createBlock, dropBlock, insertBlock, moveBlock } from "../builder/blocks";
+import { EditorFrame, EditorTabs, statusText } from "../builder/EditorFrame";
+import { PreviewStage, usePreview, type Device } from "../builder/Preview";
+import type { ToEditor } from "../builder/preview-messages";
+import { useDraft } from "../builder/useDraft";
 
 type PageRow = { key: string; title: string; href: string; seoTitle: string; metaDescription: string };
+type Named = { key: string; title: string };
 type ArticleRow = { slug: string; title: string; excerpt: string; category: string };
 
-const DEVICES = [
-  { key: "desktop", label: "Desktop", width: 1280 },
-  { key: "tablet", label: "Tablet", width: 768 },
-  { key: "mobile", label: "Mobile", width: 390 },
+const TABS = [
+  ["content", "Isi"],
+  ["where", "Syarat tampil"],
+  ["seo", "SEO"],
 ] as const;
-const SAVE_DELAY = 700;
-
-const newId = () => `w-${Math.random().toString(36).slice(2, 10)}`;
-
-/** The preview at a real device width, scaled down to the space there is. */
-function useScale(width: number) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  const scale = size.w ? Math.min(1, size.w / width) : 1;
-  return { ref, scale, height: size.h / scale };
-}
+const api = { save: saveDraft, publish: publishTemplate, discard: discardDraft };
 
 export function ThemeEditor({
   id,
@@ -59,6 +47,7 @@ export function ThemeEditor({
   original,
   siteUrl,
   pages,
+  landings,
   categories,
   articles,
 }: {
@@ -72,349 +61,104 @@ export function ThemeEditor({
   original: TemplateDoc;
   siteUrl: string;
   pages: PageRow[];
+  landings: Named[];
   categories: string[];
   articles: ArticleRow[];
 }) {
   const def = parts[part];
-  const [doc, setDoc] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<"content" | "where" | "seo">("content");
-  const [device, setDevice] = useState<(typeof DEVICES)[number]>(DEVICES[0]);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<"saved" | "dirty" | "saving" | "error">("saved");
-  const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [device, setDevice] = useState<Device>("desktop");
   const [live, setLive] = useState(initiallyLive);
-  const [pendingDraft, setPendingDraft] = useState(hasDraft);
-  const [confirm, setConfirm] = useState<"" | "reset" | "discard">("");
-  const [busy, start] = useTransition();
   const [sample, setSample] = useState(articles[0]?.slug ?? "");
-  const [drag, setDrag] = useState<{ id: string; over: number } | null>(null);
-  const frame = useRef<HTMLIFrameElement>(null);
-  const { ref: stage, scale, height } = useScale(device.width);
 
-  const post = useCallback((m: ToPreview) => frame.current?.contentWindow?.postMessage(m, window.location.origin), []);
-
-  /* Changes are kept as a draft shortly after typing stops; the preview then shows the draft. One save at a time, so an older one can't land last. */
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const latest = useRef(doc);
-  const save = useCallback(
-    (next: TemplateDoc) => {
-      const run = async () => {
-        if (latest.current !== next) return;
-        setStatus("saving");
-        try {
-          const r = await saveDraft(id, next);
-          if (latest.current !== next) return;
-          setErrors(r.ok ? {} : (r.fieldErrors ?? {}));
-          setStatus(r.ok ? "saved" : "error");
-          if (!r.ok) setMessage({ kind: "err", text: r.error });
-          else {
-            setPendingDraft(true);
-            post({ tp: "refresh" });
-          }
-        } catch {
-          setStatus("error");
-          setMessage({ kind: "err", text: "Draf belum tersimpan. Periksa koneksi internet, lalu ubah sekali lagi." });
-        }
-      };
-      queue.current = queue.current.then(run);
-    },
-    [id, post],
+  const { frame, post, refresh } = usePreview(
+    useCallback((m: ToEditor) => {
+      if (m.tp !== "select") return;
+      setSelected(m.id);
+      setTab("content");
+    }, []),
   );
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const change = useCallback(
-    (update: (d: TemplateDoc) => TemplateDoc) => {
-      const next = update(latest.current);
-      latest.current = next;
-      setDoc(next);
-      setStatus("dirty");
-      setMessage(null);
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => save(next), SAVE_DELAY);
-    },
-    [save],
-  );
-  useEffect(() => {
-    if (status === "saved") return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [status]);
+  const draft = useDraft({ id, initial, hasDraft, api, onStored: refresh });
+  const { doc, change, errors } = draft;
+  useEffect(() => post({ tp: "highlight", id: selected, scroll: false }), [post, selected]);
 
-  const select = (blockId: string | null, scroll = true) => {
+  const select = (blockId: string | null) => {
     setSelected(blockId);
     if (blockId) setTab("content");
-    post({ tp: "highlight", id: blockId, scroll });
+    post({ tp: "highlight", id: blockId, scroll: true });
   };
-  useEffect(() => {
-    const onMessage = (e: MessageEvent<ToEditor>) => {
-      if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
-      if (e.data?.tp === "select") {
-        setSelected(e.data.id);
-        setTab("content");
-        post({ tp: "highlight", id: e.data.id, scroll: false });
-      }
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [post]);
-
-  /* ---------- Widgets ---------- */
-
-  const labelOf = (b: Block) => {
-    const label = widgetOf(part, b.type)?.label ?? b.type;
-    const own = b.type === "links" || b.type === "text" ? String(b.props.title ?? "") : b.type === "button" ? String(b.props.label ?? "") : "";
-    return own ? `${label}: ${own}` : label;
-  };
-  const moveTo = (blockId: string, to: number) =>
-    change((d) => {
-      const from = d.blocks.findIndex((b) => b.id === blockId);
-      if (from < 0 || to < 0 || to >= d.blocks.length || from === to) return d;
-      const blocks = [...d.blocks];
-      blocks.splice(to, 0, ...blocks.splice(from, 1));
-      return { ...d, blocks };
-    });
+  const setBlocks = (update: (b: Block[]) => Block[]) => change((d) => ({ ...d, blocks: update(d.blocks) }));
   const add = (type: string, at?: number) => {
-    const widget = widgetOf(part, type)!;
-    const block: Block = { id: newId(), type, props: { ...emptyData(widget.fields), ...widgetStart[part]?.[type] } };
-    change((d) => {
-      const blocks = [...d.blocks];
-      blocks.splice(at ?? blocks.length, 0, block);
-      return { ...d, blocks };
-    });
+    const block = createBlock(widgetOf(part, type)!, widgetStart[part]?.[type]);
+    setBlocks((b) => insertBlock(b, block, at));
     setSelected(block.id);
     setTab("content");
   };
   const remove = (blockId: string) => {
-    change((d) => ({ ...d, blocks: d.blocks.filter((b) => b.id !== blockId) }));
-    if (selected === blockId) select(null);
+    setBlocks((b) => b.filter((x) => x.id !== blockId));
+    if (selected === blockId) setSelected(null);
   };
-
-  const onDragOver = (e: React.DragEvent, index: number) => {
-    if (!drag) return;
-    e.preventDefault();
-    const box = e.currentTarget.getBoundingClientRect();
-    const over = e.clientY > box.top + box.height / 2 ? index + 1 : index;
-    if (over !== drag.over) setDrag({ ...drag, over });
-  };
-  const onDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    if (!drag) return;
-    if (drag.id.startsWith("new:")) add(drag.id.slice(4), drag.over);
-    else {
-      const from = doc.blocks.findIndex((b) => b.id === drag.id);
-      moveTo(drag.id, drag.over > from ? drag.over - 1 : drag.over);
-    }
-    setDrag(null);
-  };
-
-  /* ---------- Top bar ---------- */
-
-  const publish = () =>
-    start(async () => {
-      clearTimeout(timer.current);
-      const sent = latest.current;
-      await queue.current;
-      const r = await publishTemplate(id, sent);
-      setErrors(r.ok ? {} : (r.fieldErrors ?? {}));
-      setMessage(r.ok ? { kind: "ok", text: "Terbit dan tampil di situs." } : { kind: "err", text: r.error });
-      if (!r.ok) {
-        if (r.error.includes("Syarat tampil")) setTab("where");
-        // Publishing replaced the pending save; keep the changes as a draft anyway.
-        if (!r.fieldErrors) save(sent);
-        return;
-      }
-      setLive(true);
-      // Something typed while publishing is a new draft.
-      if (latest.current === sent) {
-        setStatus("saved");
-        setPendingDraft(false);
-      }
-      post({ tp: "refresh" });
-    });
-  const discard = () =>
-    start(async () => {
-      clearTimeout(timer.current);
-      await queue.current;
-      const r = await discardDraft(id);
-      setConfirm("");
-      if (!r.ok) return setMessage({ kind: "err", text: r.error });
-      latest.current = r.doc!;
-      setDoc(r.doc!);
-      setSelected(null);
-      setErrors({});
-      setStatus("saved");
-      setPendingDraft(false);
-      setMessage({ kind: "ok", text: "Perubahan yang belum terbit sudah dibuang." });
-      post({ tp: "refresh" });
-    });
 
   const block = doc.blocks.find((b) => b.id === selected);
   const widget = block && widgetOf(part, block.type);
-  const blockErrors = useMemo(() => {
-    const prefix = `blocks.${selected}.`;
-    return Object.fromEntries(Object.entries(errors).flatMap(([k, v]) => (k.startsWith(prefix) ? [[k.slice(prefix.length), v]] : [])));
-  }, [errors, selected]);
+  const fieldErrors = useMemo(() => blockErrors(errors, selected), [errors, selected]);
   const styleErrors = Object.fromEntries(Object.entries(errors).flatMap(([k, v]) => (k.startsWith("style.") ? [[k.slice(6), v]] : [])));
-  const statusText = { saved: pendingDraft ? "Draf tersimpan" : live || builtIn ? "Sudah terbit" : "Draf", dirty: "Menyimpan draf…", saving: "Menyimpan draf…", error: "Draf belum tersimpan" }[status];
 
   return (
-    <div className="tbe">
-      <header className="tbe-top">
-        <Link className="adm-btn ghost sm" href={`/admin/theme-builder?part=${part}`}>
-          ← Kembali
-        </Link>
-        <div className="tbe-name">
-          <b>{name}</b>
-          <small>
-            Theme Builder / {def.label} · <span role="status">{statusText}</span>
-          </small>
-        </div>
-        <div className="tbe-devices" role="radiogroup" aria-label="Ukuran pratinjau">
-          {DEVICES.map((d) => (
-            <button key={d.key} type="button" role="radio" aria-checked={device.key === d.key} onClick={() => setDevice(d)}>
-              {d.label}
-            </button>
-          ))}
-        </div>
-        <div className="tbe-act">
-          {confirm ? (
-            <>
-              <span className="adm-muted">{confirm === "reset" ? "Kembalikan susunan ke desain asli?" : "Buang perubahan yang belum terbit?"}</span>
-              <button
-                type="button"
-                className="adm-btn danger sm"
-                disabled={busy}
-                onClick={() => {
-                  if (confirm === "discard") return discard();
-                  change((d) => ({ ...original, include: d.include, exclude: d.exclude }));
-                  setSelected(null);
-                  setConfirm("");
-                }}
-              >
-                Ya
-              </button>
-              <button type="button" className="adm-btn ghost sm" onClick={() => setConfirm("")}>
-                Batal
-              </button>
-            </>
-          ) : (
-            <>
-              {pendingDraft && (live || builtIn) && (
-                <button type="button" className="adm-btn ghost sm" onClick={() => setConfirm("discard")}>
-                  Buang draf
-                </button>
-              )}
-              <button type="button" className="adm-btn ghost sm" onClick={() => setConfirm("reset")}>
-                Kembalikan bawaan
-              </button>
-              <button type="button" className="adm-btn gold sm" disabled={busy} onClick={publish}>
-                {busy ? "Memproses…" : "Terbitkan"}
-              </button>
-            </>
-          )}
-        </div>
-      </header>
-      {message && (
-        <p className={`adm-msg ${message.kind} tbe-msg`} role={message.kind === "err" ? "alert" : "status"}>
-          {message.text}
-        </p>
-      )}
-
+    <EditorFrame
+      back={`/admin/theme-builder?part=${part}`}
+      name={name}
+      place={`Theme Builder / ${def.label}`}
+      status={statusText(draft.status, draft.pendingDraft, live || builtIn)}
+      message={draft.message}
+      device={device}
+      onDevice={setDevice}
+      busy={draft.busy}
+      onUndo={draft.undo}
+      onDiscard={
+        draft.pendingDraft && (live || builtIn)
+          ? (done) =>
+              draft.discard(() => {
+                done();
+                setSelected(null);
+              })
+          : undefined
+      }
+      reset={{
+        label: "Kembalikan bawaan",
+        question: "Kembalikan susunan ke desain asli?",
+        run: () => {
+          change((d) => ({ ...original, include: d.include, exclude: d.exclude }));
+          setSelected(null);
+        },
+      }}
+      onPublish={() =>
+        draft.publish((r) => {
+          if (r.ok) setLive(true);
+          else if (r.error.includes("Syarat tampil")) setTab("where");
+        })
+      }
+    >
       <aside className="tbe-left">
-        <h2>Susunan</h2>
-        <p className="hint">Seret untuk mengubah urutan.</p>
-        <ul onDragOver={(e) => drag && e.preventDefault()} onDrop={onDrop}>
-          {doc.blocks.map((b, i) => (
-            <li
-              key={b.id}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("text/plain", b.id);
-                setDrag({ id: b.id, over: i });
-              }}
-              onDragEnd={() => setDrag(null)}
-              onDragOver={(e) => onDragOver(e, i)}
-              className={[
-                b.id === selected && "on",
-                drag?.id === b.id && "dragging",
-                drag && drag.over === i && "before",
-                drag && drag.over === doc.blocks.length && i === doc.blocks.length - 1 && "after",
-                Object.keys(errors).some((k) => k.startsWith(`blocks.${b.id}.`)) && "invalid",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              <span className="grip" aria-hidden="true">
-                ⋮⋮
-              </span>
-              <button type="button" className="pick" onClick={() => select(b.id)} aria-pressed={b.id === selected}>
-                {labelOf(b)}
-              </button>
-              <button type="button" onClick={() => moveTo(b.id, i - 1)} disabled={i === 0} aria-label={`Naikkan ${labelOf(b)}`}>
-                ↑
-              </button>
-              <button type="button" onClick={() => moveTo(b.id, i + 1)} disabled={i === doc.blocks.length - 1} aria-label={`Turunkan ${labelOf(b)}`}>
-                ↓
-              </button>
-              {!widgetOf(part, b.type)?.required && (
-                <button type="button" onClick={() => remove(b.id)} aria-label={`Hapus ${labelOf(b)}`}>
-                  ×
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-        <h2>Tambah widget</h2>
-        <div className="tbe-widgets">
-          {def.widgets
-            // Widgets that can appear only once leave the list while they are in use.
-            .filter((w) => !w.single || !doc.blocks.some((b) => b.type === w.type))
-            .map((w) => (
-              <button
-                key={w.type}
-                type="button"
-                title="Klik atau seret ke susunan"
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.setData("text/plain", w.type);
-                  setDrag({ id: `new:${w.type}`, over: doc.blocks.length });
-                }}
-                onDragEnd={() => setDrag(null)}
-                onClick={() => add(w.type)}
-              >
-                + {w.label}
-              </button>
-            ))}
-        </div>
+        <BlockList
+          blocks={doc.blocks}
+          widgets={def.widgets}
+          selected={selected}
+          errors={errors}
+          hint="Seret untuk mengubah urutan."
+          onSelect={select}
+          onMove={(blockId, to) => setBlocks((b) => moveBlock(b, blockId, to))}
+          onDrop={(what, at) => (what.startsWith("new:") ? add(what.slice(4), at) : setBlocks((b) => dropBlock(b, what, at)))}
+          onAdd={add}
+          onRemove={remove}
+        />
       </aside>
 
-      <main className="tbe-stage" ref={stage}>
-        <iframe
-          ref={frame}
-          title="Pratinjau"
-          src={`/theme-preview/${id}${part === "post" && sample ? `?artikel=${sample}` : ""}`}
-          style={{ width: device.width, height, transform: `translateX(-50%) scale(${scale})` }}
-          // Dragging over a frame would otherwise swallow the events.
-          className={drag ? "off" : undefined}
-        />
-      </main>
+      <PreviewStage frame={frame} device={device} src={`/theme-preview/${id}${part === "post" && sample ? `?artikel=${sample}` : ""}`} />
 
       <aside className="tbe-right adm-form">
-        <div className="adm-seo-tabs" role="tablist">
-          {(
-            [
-              ["content", "Isi"],
-              ["where", "Syarat tampil"],
-              ["seo", "SEO"],
-            ] as const
-          ).map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <EditorTabs tabs={TABS} value={tab} onChange={setTab} />
 
         {tab === "content" &&
           (block && widget ? (
@@ -432,8 +176,8 @@ export function ThemeEditor({
                   field={f}
                   value={block.props[f.name]}
                   path={f.name}
-                  errors={blockErrors}
-                  onChange={(v) => change((d) => ({ ...d, blocks: d.blocks.map((b) => (b.id === block.id ? { ...b, props: { ...b.props, [f.name]: v } } : b)) }))}
+                  errors={fieldErrors}
+                  onChange={(v) => setBlocks((all) => all.map((b) => (b.id === block.id ? { ...b, props: { ...b.props, [f.name]: v } } : b)))}
                 />
               ))}
             </>
@@ -467,8 +211,8 @@ export function ThemeEditor({
             </p>
           ) : (
             <>
-              <Conditions label="Tampilkan di" part={part} value={doc.include} onChange={(include) => change((d) => ({ ...d, include }))} {...{ pages, categories, articles }} />
-              <Conditions label="Kecuali di" part={part} value={doc.exclude} onChange={(exclude) => change((d) => ({ ...d, exclude }))} {...{ pages, categories, articles }} />
+              <Conditions label="Tampilkan di" part={part} value={doc.include} onChange={(include) => change((d) => ({ ...d, include }))} pages={[...pages, ...landings]} {...{ categories, articles }} />
+              <Conditions label="Kecuali di" part={part} value={doc.exclude} onChange={(exclude) => change((d) => ({ ...d, exclude }))} pages={[...pages, ...landings]} {...{ categories, articles }} />
               <p className="hint">Bila dua template cocok, yang syaratnya paling khusus yang dipakai. Bila sama, yang terakhir diterbitkan.</p>
             </>
           ))}
@@ -480,7 +224,7 @@ export function ThemeEditor({
             <PageSearch pages={pages} siteUrl={siteUrl} label={def.label} />
           ))}
       </aside>
-    </div>
+    </EditorFrame>
   );
 }
 
@@ -497,7 +241,7 @@ function Conditions({
   part: PartKey;
   value: Condition[];
   onChange: (v: Condition[]) => void;
-  pages: PageRow[];
+  pages: Named[];
   categories: string[];
   articles: ArticleRow[];
 }) {

@@ -898,3 +898,32 @@ footer.site.navy .member{border-top-color:rgba(255,255,255,.18)}
 .ar-share a{border:1px solid var(--line);border-radius:999px;padding:6px 14px;text-decoration:none;font-size:14px}.ar-share a:hover{background:var(--soft)}
 .ar-writer{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:28px 0;font-size:15.5px;line-height:1.6}
 .ar-writer img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:top;margin:0}.ar-writer b{color:var(--navy);display:block}.ar-writer p{margin:6px 0 0}
+
+/* Landing pages from the drag and drop editor (src/components/landing) */
+.lp-s.sp-small{padding-block:32px}.lp-s.sp-large{padding-block:104px}.lp-s.sp-none{padding-block:0}
+.lp-gold{background:var(--gold);color:var(--gold-ink)}
+.lp-text{max-width:860px}.lp-text.center{text-align:center}
+.lp-rich{margin-top:18px;font-size:17px;line-height:1.75}.lp-rich>:first-child{margin-top:0}.lp-rich>:last-child{margin-bottom:0}
+.lp-rich p{margin:0 0 14px}.lp-rich :is(ul,ol){margin:0 0 16px;padding-left:24px;text-align:left}.lp-rich li{margin-bottom:6px}
+.lp-rich :is(h2,h3,h4){margin:26px 0 8px;color:var(--navy)}.lp-rich a{font-weight:600}.lp-rich img{max-width:100%;height:auto;border-radius:12px}
+.lp-rich table{border-collapse:collapse;width:100%}.lp-rich :is(th,td){border:1px solid var(--line);padding:8px 10px;text-align:left}
+.dark .lp-rich :is(h2,h3,h4){color:#fff}
+.lp-img{margin-block:0}.lp-img img{display:block;width:100%;height:auto;border-radius:14px}.lp-img.small{max-width:680px}.lp-img.full{margin:0}.lp-img.full img{border-radius:0}
+.lp-img figcaption{margin-top:10px;text-align:center;font-size:14px;opacity:.8}
+.lp-split{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}.lp-split>img{width:100%;height:auto;border-radius:14px}.lp-split.flip>img{order:2}
+.lp-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.lp-btns.center{justify-content:center}.lp-btns:empty{display:none}
+section>.lp-btns{margin-top:0}.lp-btns.in{margin-inline:auto}
+.lp-btns .btn-line{color:var(--navy)}.dark .lp-btns .btn-line{color:#fff}.dark .lp-btns .btn-navy{background:#fff;color:var(--navy)}.lp-gold .lp-btns .btn-gold{background:#fff;color:var(--navy)}
+.lp-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:32px}.lp-cols:first-child{margin-top:0}.lp-cols.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-cols.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lp-cols>div{min-width:0}.lp-cols.is-card>div{background:#fff;color:var(--ink);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;padding:24px}
+.lp-cols img{display:block;width:100%;height:auto;border-radius:10px;margin-bottom:16px}.lp-cols h3{color:var(--navy)}.dark .lp-cols.is-plain h3{color:#fff}
+.lp-cols .lp-rich{margin-top:10px;font-size:16px;line-height:1.65}.dark .lp-cols.is-card .lp-rich :is(h2,h3,h4){color:var(--navy)}
+.lp-more{display:inline-block;margin-top:14px;font-weight:700;color:var(--navy)}.dark .is-plain .lp-more{color:var(--gold)}
+.lp-video{margin:28px auto 0;max-width:920px;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.lp-video:first-child{margin-top:0}.lp-video iframe{width:100%;height:100%;border:0;display:block}
+.lp-gap{display:grid;align-items:center}.lp-gap hr{width:100%;border:0;border-top:1px solid var(--line);margin:0}
+.lp-faq{max-width:860px}.lp-faq .faq{margin-top:26px}.dark .lp-faq .faq,.lp-gold .lp-faq .faq{background:#fff;color:var(--ink);border-radius:12px;padding:6px 20px}
+/* Without a hero right above it the numbers would climb over the section before them. */
+.lp-b .stats{margin-block:32px}.lp-b:has(.ph-hero)+.lp-b .stats{margin-top:-28px;margin-bottom:0}
+@media (max-width:900px){.lp-split{grid-template-columns:1fr;gap:28px}.lp-split.flip>img{order:0}.lp-cols,.lp-cols.n4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.lp-cols,.lp-cols.n2,.lp-cols.n4{grid-template-columns:minmax(0,1fr)}.lp-s.sp-large{padding-block:72px}.only-desktop{display:none}}
+@media (min-width:641px){.only-mobile{display:none}}

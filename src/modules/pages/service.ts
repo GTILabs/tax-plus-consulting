@@ -90,8 +90,8 @@ export async function getPageLinks(): Promise<PageLinks> {
 
 type Seo = { title: string; description: string; path: string; shareImage?: ImageValue | null; noindex?: boolean };
 
-/** Metadata of a page or service from its SEO fields. */
-function seoMetadata({ title, description, path, shareImage, noindex }: Seo): Metadata {
+/** Metadata of a page, service or landing page from its SEO fields. */
+export function seoMetadata({ title, description, path, shareImage, noindex }: Seo): Metadata {
   const image = shareImage ? { url: shareImage.src, width: shareImage.width, height: shareImage.height } : DEFAULT_SHARE_IMAGE;
   return {
     title: { absolute: title },
