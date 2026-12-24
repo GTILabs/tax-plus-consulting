@@ -20,10 +20,9 @@ import { showStagingContent } from "@/components/ui/StagingNote";
 import { articleCardData } from "@/modules/content/articles";
 import { getArticles, getHome, getSite, waLink, type Site } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
+import { getPageLinks, pageMetadata } from "@/modules/pages/service";
 
-export const metadata = {
-  alternates: { canonical: routes.home },
-};
+export const generateMetadata = () => pageMetadata("home");
 
 /**
  * Hero background video: a muted 10 s FPV flight over Bandung to the office, 1080p with a 720p
@@ -130,7 +129,7 @@ function StatValue({ value }: { value: string }) {
 }
 
 export default async function HomePage() {
-  const [site, home, articles] = await Promise.all([getSite(), getHome(), getArticles()]);
+  const [site, home, articles, links] = await Promise.all([getSite(), getHome(), getArticles(), getPageLinks()]);
   const { homeFaqs } = home;
   return (
     <>
@@ -204,7 +203,7 @@ export default async function HomePage() {
           <div className="faq-col">
             <h3>Pertanyaan yang sering diajukan</h3>
             <FaqList items={homeFaqs} />
-            <Link className="faq-more" href={routes.faq}>
+            <Link className="faq-more" href={links.faq.href}>
               Lihat semua FAQ &rarr;
             </Link>
           </div>

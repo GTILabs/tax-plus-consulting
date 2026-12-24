@@ -1,36 +1,23 @@
-import type { Metadata } from "next";
 import { AboutBox } from "@/components/sections/AboutSection";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { MemberBand } from "@/components/sections/MemberLogos";
-import { Mark, PageHero } from "@/components/sections/PageHero";
+import { PageHero, PageTitle } from "@/components/sections/PageHero";
 import { SectionHead } from "@/components/sections/SectionHead";
 import { TeamSection } from "@/components/sections/TeamSection";
 import { WhySection } from "@/components/sections/WhySection";
 import { Icon } from "@/components/ui/icons";
 import { getAbout } from "@/modules/content/data";
-import { routes } from "@/modules/content/navigation";
+import { getPage } from "@/modules/pages/service";
 
-export const metadata: Metadata = {
-  title: "Tentang Kami",
-  description:
-    "TaxPlus Consulting, kantor konsultan pajak di Bandung yang dipimpin konsultan berizin dan advokat: profil, tim, legalitas, dan keanggotaan.",
-  alternates: { canonical: routes.about },
-};
-
-export default async function AboutPage() {
+export async function AboutPage() {
+  const page = await getPage("about");
   const { aboutPromises, companyLegal } = await getAbout();
   return (
     <>
       <PageHero
-        crumbs={[{ label: "Tentang Kami" }]}
-        kicker="Tentang Kami"
-        title={
-          <>
-            Your Trusted{" "}
-            <br />
-            <Mark>Tax Partner.</Mark>
-          </>
-        }
+        crumbs={[{ label: page.title }]}
+        kicker={page.title}
+        title={<PageTitle page={page} />}
         sub="Kantor konsultan pajak di Bandung yang menangani kepatuhan, pemeriksaan, sampai sengketa pajak, dipimpin langsung oleh konsultan berizin dan advokat."
         photo="/images/photos/office-front.jpg"
         blurPhoto

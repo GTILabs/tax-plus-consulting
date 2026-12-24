@@ -11,9 +11,17 @@ export const TITLE_MAX = 60;
  * The admin search preview uses the same rule.
  */
 export function articleSearchTitle(article: { title: string; seoTitle?: string }) {
-  const base = (article.seoTitle || article.title).trim();
+  return pageSearchTitle(article.seoTitle || article.title);
+}
+
+/** Same rule for the site's own pages. */
+export function pageSearchTitle(title: string) {
+  const base = title.trim();
   return base.length + TITLE_SUFFIX.length <= TITLE_MAX ? base + TITLE_SUFFIX : base;
 }
+
+/** Service titles are capped at 45 characters and always carry the site name. */
+export const serviceSearchTitle = (title: string) => title.trim() + TITLE_SUFFIX;
 
 export function articleSearchDescription(article: { excerpt: string; metaDescription?: string }) {
   return (article.metaDescription || article.excerpt).trim();

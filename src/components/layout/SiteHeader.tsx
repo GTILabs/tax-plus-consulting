@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { mainMenu, routes } from "@/modules/content/navigation";
+import type { PageLinks } from "@/modules/pages/registry";
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -12,10 +13,12 @@ function isActive(pathname: string, href: string) {
 
 /** Sticky white header: logo left, menu right, yellow "Konsultasi gratis" (WhatsApp). On phones the menu folds into "Menu". */
 export function SiteHeader({
+  links,
   services,
   consultHref,
   hasResources,
 }: {
+  links: PageLinks;
   services: { slug: string; name: string; description: string }[];
   consultHref: string;
   /** Without published files, "FAQ & Unduhan" leads to the FAQ only. */
@@ -36,8 +39,8 @@ export function SiteHeader({
   const dropdowns = {
     services: services.map((s) => ({ href: routes.service(s.slug), label: s.name, description: s.description })),
     resources: [
-      { href: routes.faq, label: "FAQ", description: "Jawaban pertanyaan pajak yang sering diajukan" },
-      ...(hasResources ? [{ href: routes.resources, label: "Formulir & Kertas Kerja", description: "Unduh gratis, cukup isi nama dan email" }] : []),
+      { href: links.faq.href, label: links.faq.title, description: "Jawaban pertanyaan pajak yang sering diajukan" },
+      ...(hasResources ? [{ href: links.resources.href, label: links.resources.title, description: "Unduh gratis, cukup isi nama dan email" }] : []),
     ],
   };
 
@@ -58,16 +61,16 @@ export function SiteHeader({
         </button>
         <nav className={open ? "main open" : "main"} id="nav" aria-label="Navigasi utama">
           {mainMenu.map((item) => {
-            const href = item.href === routes.resources && !hasResources ? routes.faq : item.href;
-            const active = [item.href, ...("also" in item ? item.also : [])].some((h) => isActive(pathname, h));
+            const href = links[item.page === "resources" && !hasResources ? "faq" : item.page].href;
+            const active = [item.page, ...(item.also ?? [])].some((p) => isActive(pathname, links[p].href));
             const link = (
-              <Link key={item.href} href={href} aria-current={active ? "page" : undefined}>
-                {item.label}
+              <Link key={item.page} href={href} aria-current={active ? "page" : undefined}>
+                {item.label ?? links[item.page].title}
               </Link>
             );
-            if (!("dropdown" in item)) return link;
+            if (!item.dropdown) return link;
             return (
-              <div className="dd" key={item.href}>
+              <div className="dd" key={item.page}>
                 {link}
                 <div className="dd-menu">
                   {dropdowns[item.dropdown].map((d) => (

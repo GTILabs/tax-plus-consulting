@@ -1,30 +1,18 @@
-import type { Metadata } from "next";
-import { Mark, PageHero } from "@/components/sections/PageHero";
-import { routes } from "@/modules/content/navigation";
+import { PageHero, PageTitle } from "@/components/sections/PageHero";
 import { getSite } from "@/modules/content/data";
-
-export const metadata: Metadata = {
-  title: "Kebijakan Privasi",
-  description: "Cara TaxPlus Consulting mengumpulkan, memakai, dan melindungi data yang Anda kirim melalui situs ini.",
-  alternates: { canonical: routes.privacy },
-};
+import { getPage } from "@/modules/pages/service";
 
 /* Draft for review by Pak Kalam before launch (brief: "Halaman Kebijakan Privasi tersedia"). */
-export default async function PrivacyPage() {
+export async function PrivacyPage() {
+  const page = await getPage("privacy");
   const site = await getSite();
   const { contact } = site;
   return (
     <>
       <PageHero
-        crumbs={[{ label: "Kebijakan Privasi" }]}
-        kicker="Kebijakan Privasi"
-        title={
-          <>
-            Data Anda,{" "}
-            <br />
-            <Mark>kami jaga.</Mark>
-          </>
-        }
+        crumbs={[{ label: page.title }]}
+        kicker={page.title}
+        title={<PageTitle page={page} />}
         sub="Cara kami mengumpulkan, memakai, dan melindungi data yang Anda kirim melalui situs ini."
       />
       <div className="in">
