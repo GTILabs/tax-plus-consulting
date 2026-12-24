@@ -50,6 +50,7 @@ export async function SiteFooter() {
           <div>
             <h4>FAQ &amp; Unduhan</h4>
             <Link href={routes.faq}>FAQ</Link>
+            <Link href={routes.forms}>Formulir Pajak</Link>
             {kinds.has("Formulir") && <Link href={`${routes.resources}#formulir`}>Formulir</Link>}
             {kinds.has("Kertas kerja") && <Link href={`${routes.resources}#kertas-kerja`}>Kertas Kerja</Link>}
           </div>
