@@ -1,12 +1,12 @@
 import Image from "next/image";
 import { Icon } from "@/components/ui/icons";
 import { getInstagramPosts, getSite } from "@/modules/content/data";
-import { SectionHead, type SectionText } from "./SectionHead";
+import { SectionHead } from "./SectionHead";
 
 const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 
 /** "Dari Instagram kami": latest posts, 6×2 grid on desktop, a swipeable row below. */
-export async function InstagramSection({ title = "Dari Instagram kami", sub = "Update aturan pajak dan tips singkat setiap minggu." }: SectionText) {
+export async function InstagramSection() {
   const [site, all] = await Promise.all([getSite(), getInstagramPosts()]);
   const ig = site.social.find((p) => p.id === "instagram");
   const posts = all.filter((p) => p.image).slice(0, 12);
@@ -14,7 +14,7 @@ export async function InstagramSection({ title = "Dari Instagram kami", sub = "U
   return (
     <section className="ig">
       <div className="in">
-        <SectionHead title={title} sub={sub} />
+        <SectionHead title="Dari Instagram kami" sub="Update aturan pajak dan tips singkat setiap minggu." />
         <ul className="ig-grid">
           {posts.map((p) => (
             <li key={p.url}>

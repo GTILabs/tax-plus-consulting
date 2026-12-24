@@ -2,32 +2,38 @@ import type { Metadata } from "next";
 import { ResourceBrowser } from "@/components/resources/ResourceBrowser";
 import { resourceCardData } from "@/components/resources/ResourceCard";
 import { FlowSteps } from "@/components/sections/FlowSection";
-import { PageHero, PageTitle } from "@/components/sections/PageHero";
+import { Mark, PageHero } from "@/components/sections/PageHero";
 import { SectionHead } from "@/components/sections/SectionHead";
+import { routes } from "@/modules/content/navigation";
 import { getDeliverySettings, getResources } from "@/modules/resources/data";
-import { getPage, pageMetadata } from "@/modules/pages/service";
 
 export async function generateMetadata(): Promise<Metadata> {
   const resources = await getResources();
   return {
-    ...(await pageMetadata("resources")),
+    title: "Formulir & Kertas Kerja Pajak",
+    description: "Unduh contoh formulir dan kertas kerja pajak dari TaxPlus Consulting. Gratis, cukup isi nama dan email.",
+    alternates: { canonical: routes.resources },
     // Nothing to index until the first file is published.
     ...(resources.length === 0 && { robots: { index: false, follow: true } }),
   };
 }
 
 export default async function ResourcesPage() {
-  const page = await getPage("resources");
   const [resources, { delivery }] = await Promise.all([getResources(), getDeliverySettings()]);
   const byEmail = delivery === "email";
   return (
     <>
       <PageHero
-        crumbs={[{ label: "FAQ & Unduhan" }, { label: page.title }]}
+        crumbs={[{ label: "FAQ & Unduhan" }, { label: "Formulir & Kertas Kerja" }]}
         photo="/images/photos/faq-hero.webp"
         photoPosition="50% 40%"
         kicker="Unduhan"
-        title={<PageTitle page={page} />}
+        title={
+          <>
+            Formulir &amp; kertas kerja <br />
+            <Mark>siap pakai.</Mark>
+          </>
+        }
         sub="Contoh formulir, checklist, dan kertas kerja dari praktik kami. Gratis, cukup isi nama dan email."
       />
       <section>

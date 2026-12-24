@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Icon } from "@/components/ui/icons";
 import { downloadHref } from "@/modules/cms/files";
 import { getDownloads } from "@/modules/content/data";
-import { SectionHead, type SectionText } from "./SectionHead";
+import { SectionHead } from "./SectionHead";
 
 const sizeFmt = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
 
@@ -12,13 +12,13 @@ function fileSize(kb: number) {
 }
 
 /** "Unduh profil kami": its own navy band with the documents from the CMS "Unduhan" collection, right before "Ikuti kami". */
-export async function DownloadSection({ title = "Unduh profil kami", sub = "Kenali TaxPlus lebih dekat. Gratis, tanpa perlu mendaftar." }: SectionText) {
+export async function DownloadSection() {
   const downloads = (await getDownloads()).flatMap((d) => (d.file && d.cover ? [{ ...d, file: d.file, cover: d.cover }] : []));
   if (downloads.length === 0) return null;
   return (
     <section className="dark dl" id="unduh">
       <div className="in">
-        <SectionHead title={title} sub={sub} variant="on-dark" />
+        <SectionHead title="Unduh profil kami" sub="Kenali TaxPlus lebih dekat. Gratis, tanpa perlu mendaftar." variant="on-dark" />
         <div className="dl-grid">
           {downloads.map((d) => (
             <a key={d.file.url} className="dl-card" href={downloadHref(d.file.url)} download>

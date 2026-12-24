@@ -5,9 +5,6 @@ export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:300
 /** Search engines may index the site only when explicitly enabled (staging stays noindex). */
 export const indexable = process.env.SITE_INDEXABLE === "true";
 
-/** Shown when a link is shared and the page has no image of its own. */
-export const DEFAULT_SHARE_IMAGE = { url: "/images/og/taxplus-share.jpg", width: 1200, height: 630, alt: `${SITE_NAME}, kantor konsultan pajak di Bandung` };
-
 export type SocialId = "instagram" | "tiktok" | "facebook" | "linkedin" | "threads" | "youtube";
 
 export const SOCIAL_LABELS: Record<SocialId, string> = {

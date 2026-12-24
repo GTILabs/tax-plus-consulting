@@ -10,7 +10,7 @@ import { SeoBadge, SeoPanel, useSeoChecks, type SeoContext } from "./SeoPanel";
 type Data = Record<string, unknown>;
 
 /** Form state shared by both editors: values, server errors, dirty flag and the leave-page guard. */
-export function useEditorState(initial: Data) {
+function useEditorState(initial: Data) {
   const [data, setData] = useState<Data>(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);

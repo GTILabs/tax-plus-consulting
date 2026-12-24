@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Tick } from "@/components/ui/icons";
 import { getTeam, type Person } from "@/modules/content/data";
-import { getPageLinks } from "@/modules/pages/service";
+import { routes } from "@/modules/content/navigation";
 import { HighlightTitle } from "./SectionHead";
 
 function PersonCard({ person: p, className }: { person: Person; className: string }) {
@@ -59,7 +59,7 @@ function StaffGrid({ staff }: { staff: Person[] }) {
 
 /** "Meet the Pioneer and Partner": full-width pioneer card, then partners, photo on the left like the pioneer. */
 export async function TeamSection({ full = false }: { full?: boolean }) {
-  const [{ pioneer, partners, staff }, links] = await Promise.all([getTeam(), getPageLinks()]);
+  const { pioneer, partners, staff } = await getTeam();
   return (
     <section>
       <div className="in">
@@ -79,7 +79,7 @@ export async function TeamSection({ full = false }: { full?: boolean }) {
           staff.length > 0 && <StaffGrid staff={staff} />
         ) : (
           <div style={{ textAlign: "center", marginTop: 28 }}>
-            <Link className="btn btn-line" href={links.about.href} style={{ color: "var(--navy)" }}>
+            <Link className="btn btn-line" href={routes.about} style={{ color: "var(--navy)" }}>
               Kenali tim selengkapnya
             </Link>
           </div>

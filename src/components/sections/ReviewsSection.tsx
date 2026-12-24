@@ -1,14 +1,14 @@
 import { SolidStar } from "@/components/ui/icons";
 import { getReviews, getSite } from "@/modules/content/data";
-import { SectionHead, type SectionText } from "./SectionHead";
+import { SectionHead } from "./SectionHead";
 
 /** "Klien & ulasan": Google rating and real Google reviews. The client logos scroll above it (ClientLogos). */
-export async function ReviewsSection({ title = "Klien & ulasan", sub = "Dipercaya perusahaan dan figur publik." }: SectionText) {
+export async function ReviewsSection() {
   const [site, featuredReviews] = await Promise.all([getSite(), getReviews()]);
   return (
     <section className="soft">
       <div className="in">
-        <SectionHead title={title} sub={sub} />
+        <SectionHead title="Klien & ulasan" sub="Dipercaya perusahaan dan figur publik." />
         <div className="review">
           <b>{site.rating.score}</b>
           <div>

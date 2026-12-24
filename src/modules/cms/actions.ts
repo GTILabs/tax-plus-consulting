@@ -6,20 +6,15 @@ import { refresh, updateTag } from "next/cache";
 import type { z } from "zod";
 import { getDb } from "@/lib/db";
 import { cmsEntries, cmsSettings } from "@/lib/db/schema";
-import { pgCode, UNDEFINED_TABLE, UNIQUE_VIOLATION } from "@/lib/db/errors";
 import { requireAdmin } from "@/modules/admin/session";
-import { entryPath, recordMove, renameCondition, renameReferences } from "@/modules/pages/moves";
-import { isLegacySource } from "@/modules/pages/paths";
-import { SLUG } from "@/modules/pages/registry";
-import { REDIRECTS_TAG } from "@/modules/pages/repo";
-import { THEME_TAG } from "@/modules/theme/repo";
-import { changedFields, logActivity } from "./activity";
 import { collections, isCollectionKey, isSettingsKey, permissionFor, settings } from "./collections";
 import { MAX_UPLOAD_BYTES, schemaFor, type Field, type FileValue } from "./fields";
 import { collectionTag, listEntries, settingsTag } from "./repo";
 import { sanitizeData } from "./sanitize";
 
 export type SaveResult = { ok: true; id?: string } | { ok: false; error: string; fieldErrors?: Record<string, string> };
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function fieldErrors(error: z.ZodError) {
   const out: Record<string, string> = {};
@@ -48,8 +43,6 @@ export async function saveEntry(input: { collection: string; id: string | null; 
       return invalid({
         [def.slugField]: "Gunakan huruf kecil, angka, dan tanda hubung saja.",
       });
-    const path = entryPath(input.collection, slug);
-    if (path && isLegacySource(path)) return invalid({ [def.slugField]: "Alamat ini sudah dipakai redirect dari situs lama. Pilih slug lain." });
   }
   const status = "drafts" in def && def.drafts ? input.status : "published";
   if (status === "published") {
@@ -80,28 +73,14 @@ export async function saveEntry(input: { collection: string; id: string | null; 
       if (oldName && oldName !== name) renamedFrom = oldName;
     }
   }
-  let moved = false;
-  /** The entry as it was before this save, for the activity log. */
-  let before: { data: unknown; status: "draft" | "published" } | null = null;
   try {
     if (input.id) {
-      const { id, collection } = input;
-      const isEntry = and(eq(cmsEntries.id, id), eq(cmsEntries.collection, collection));
-      const found = await db.transaction(async (tx) => {
-        const [old] = await tx.select({ slug: cmsEntries.slug, status: cmsEntries.status, data: cmsEntries.data }).from(cmsEntries).where(isEntry).for("update");
-        if (!old) return false;
-        before = { data: old.data, status: old.status };
-        await tx.update(cmsEntries).set({ data, slug, status, updatedAt: new Date(), updatedBy: admin.id }).where(isEntry);
-        if (!old.slug || !slug || old.slug === slug) return true;
-        await renameReferences(tx, collection, old.slug, slug);
-        // A published page that moves leaves a permanent redirect at its old address.
-        const from = entryPath(collection, old.slug);
-        const to = entryPath(collection, slug);
-        if (from && to && old.status === "published") await recordMove(tx, from, to, admin.id);
-        moved = true;
-        return true;
-      });
-      if (!found) return { ok: false, error: "Data ini sudah dihapus." };
+      const updated = await db
+        .update(cmsEntries)
+        .set({ data, slug, status, updatedAt: new Date(), updatedBy: admin.id })
+        .where(and(eq(cmsEntries.id, input.id), eq(cmsEntries.collection, input.collection)))
+        .returning({ id: cmsEntries.id });
+      if (!updated.length) return { ok: false, error: "Data ini sudah dihapus." };
     } else {
       const existing = await listEntries(input.collection);
       const sort = existing.reduce((max, e) => Math.max(max, e.sort), -1) + 1;
@@ -119,15 +98,10 @@ export async function saveEntry(input: { collection: string; id: string | null; 
       input.id = row.id;
     }
   } catch (error) {
-    if (pgCode(error) === UNIQUE_VIOLATION && "slugField" in def) {
+    if ((error as { code?: string }).code === "23505" && "slugField" in def) {
       return invalid({ [def.slugField]: "Slug ini sudah dipakai item lain." });
     }
-    // Only a slug change needs the newer tables (redirects, templates); it was rolled back.
-    if (pgCode(error) === UNDEFINED_TABLE) return { ok: false, error: "Slug belum bisa diubah karena database belum diperbarui. Jalankan migrasi database terlebih dahulu." };
     throw error;
-  }
-  if (input.collection === "articles" && input.id) {
-    await logActivity({ entryId: input.id, userId: admin.id, from: before, to: status, fields: before ? changedFields(def.fields, before, data) : null });
   }
   if (renamedFrom) {
     await db
@@ -137,18 +111,8 @@ export async function saveEntry(input: { collection: string; id: string | null; 
       })
       .where(and(eq(cmsEntries.collection, "articles"), sql`${cmsEntries.data}->>'category' = ${renamedFrom}`));
     updateTag(collectionTag("articles"));
-    await renameCondition(db, "category", renamedFrom, String(data.name)).catch((error) => {
-      // No templates yet to rename in.
-      if (pgCode(error) !== UNDEFINED_TABLE) throw error;
-    });
-    updateTag(THEME_TAG);
   }
   updateTag(collectionTag(input.collection));
-  if (moved) {
-    updateTag(REDIRECTS_TAG);
-    updateTag(THEME_TAG);
-    updateTag(collectionTag("resources"));
-  }
   return { ok: true, id: input.id };
 }
 

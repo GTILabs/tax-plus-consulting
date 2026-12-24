@@ -1,9 +1,9 @@
 import { Icon, type IconName } from "@/components/ui/icons";
 import { getSite, waLink } from "@/modules/content/data";
-import { SectionHead, type SectionText } from "./SectionHead";
+import { SectionHead } from "./SectionHead";
 
 /** "Ikuti kami": social media cards. */
-export async function SocialSection({ title = "Ikuti kami", sub = "Informasi perpajakan terkini, ringkas dan mudah dipahami." }: SectionText) {
+export async function SocialSection() {
   const site = await getSite();
   const cards: { name: string; handle: string; url: string; icon: IconName }[] = [
     ...site.social.map((p) => ({ name: p.label, handle: p.handle, url: p.url, icon: p.id as IconName })),
@@ -13,7 +13,7 @@ export async function SocialSection({ title = "Ikuti kami", sub = "Informasi per
   return (
     <section className="sos">
       <div className="in">
-        <SectionHead title={title} sub={sub} />
+        <SectionHead title="Ikuti kami" sub="Informasi perpajakan terkini, ringkas dan mudah dipahami." />
         <div className={cards.length % 4 !== 0 && cards.length % 3 === 0 ? "sos-grid three" : "sos-grid"}>
           {cards.map((c) => (
             <a key={c.name} className="sos-c" href={c.url} target="_blank" rel="noopener noreferrer">

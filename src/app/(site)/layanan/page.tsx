@@ -1,22 +1,32 @@
 import type { Metadata } from "next";
 import { CtaBand } from "@/components/sections/CtaBand";
 import { FlowSection } from "@/components/sections/FlowSection";
-import { PageHero, PageTitle } from "@/components/sections/PageHero";
+import { Mark, PageHero } from "@/components/sections/PageHero";
 import { SectionHead } from "@/components/sections/SectionHead";
 import { SectorSection } from "@/components/sections/SectorSection";
 import { ServiceBoxes, ServiceRows } from "@/components/sections/ServiceCards";
-import { getPage, pageMetadata } from "@/modules/pages/service";
+import { routes } from "@/modules/content/navigation";
 
-export const generateMetadata = (): Promise<Metadata> => pageMetadata("services");
+export const metadata: Metadata = {
+  title: "Layanan Konsultan Pajak",
+  description:
+    "Lima layanan TaxPlus Consulting: Tax Compliance, Tax Accounting, Tax Management, Tax Audit, dan Tax Litigation. Pilih layanannya, atau ceritakan masalahnya.",
+  alternates: { canonical: routes.services },
+};
 
-export default async function ServicesPage() {
-  const page = await getPage("services");
+export default function ServicesPage() {
   return (
     <>
       <PageHero
-        crumbs={[{ label: page.title }]}
+        crumbs={[{ label: "Layanan" }]}
         kicker="Layanan TaxPlus"
-        title={<PageTitle page={page} />}
+        title={
+          <>
+            Ada urusan pajak?{" "}
+            <br />
+            <Mark>Mulai dari sini.</Mark>
+          </>
+        }
         sub="Pilih layanannya, atau ceritakan masalahnya. Kami arahkan langkahnya dalam 15 menit."
         photo="/images/photos/team/team-05.jpg"
         photoPosition="50% 22%"

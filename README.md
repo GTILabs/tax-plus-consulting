@@ -111,28 +111,9 @@ optimistic redirect, every page and Server Action re-checks the session and the 
 - **Collections and settings** are declared in `src/modules/cms/collections.ts`. Each one is a list of field
   definitions (`src/modules/cms/fields.ts`) that generates the admin form, the Zod validation and the data type the
   site reads. Adding a field there is enough to make it editable.
-- **Page and Redirect** (super admin only, `src/modules/pages`): title, H1, SEO title, meta description, keyword target,
-  slug, share image and noindex of the site's own pages. Defaults are in `registry.ts`; `cms_pages` stores only what was
-  edited. Pages whose slug can change are rendered by `src/app/(site)/[...path]`, which then tries `cms_redirects`, then
-  404s. Changing the slug of a page, service, article or download adds a permanent redirect automatically. Link to these
-  pages with `getPageLinks()`, not a hardcoded path.
-- **Theme Builder** (super admin only, `src/modules/theme`): header, footer and article view as templates, a list of
-  widgets with settings and display conditions. `registry.ts` declares the parts, their widgets (as CMS fields) and the
-  built-in templates; `theme_templates` stores only templates that were changed or added, each with a `draft` and a
-  `published` version. The editor saves drafts as you type and shows them through `/theme-preview/[id]`; the site only
-  reads `published`. Layouts don't know the path, so `TemplateSwitch` picks the header and footer on the client side
-  of the prerendered page; the article template is picked on the server. To add a widget: declare it in `registry.ts` and render
-  it in `SiteHeader`, `SiteFooter` or `ArticleView`.
-- **Landing pages** (super admin only, `src/modules/landing`): new pages made of blocks in a drag and drop editor
-  (`/admin/pages` → "Halaman baru"). `registry.ts` declares the widgets, `LandingView` renders them, `landing_pages`
-  keeps a `draft` and a `published` version and `landing_versions` the last 30 published ones. Drafts are shown through
-  `/page-preview/[id]`; a published page is served by `[...path]` and listed in the sitemap. Widgets, autosave, undo and
-  the preview are shared with the Theme Builder: `src/modules/builder` and `src/components/admin/builder`.
 - **Storage:** one row per item in `cms_entries` (`data` is JSON), one row per settings group in `cms_settings`.
   Rich text is sanitized on save (`src/modules/cms/sanitize.ts`). Uploads go to Vercel Blob; photos are resized to
   2000 px and converted to WebP in the browser first.
-- **Activity log:** saving an article adds a row to `cms_entry_activity` (who, when, which fields), shown as "Riwayat
-  aktivitas" on its edit screen (`src/modules/cms/activity.ts`).
 - **Reading:** pages call the getters in `src/modules/content/data.ts`, built on `"use cache"` + `cacheTag`
   (`src/modules/cms/read.ts`). Saving in the admin calls `updateTag`, so the change is live without a redeploy
   while pages stay prerendered.
@@ -163,10 +144,6 @@ Schema lives in `src/lib/db/schema.ts`; migrations are generated into `drizzle/`
 edit the schema file, run `bun run db:generate`, review the SQL, then `bun run db:migrate`. Apply migrations before
 deploying code that depends on them.
 
-The dev database can also be migrated from GitHub, without Vercel or Neon access: **Actions → Update database dev → Run
-workflow** on `main`. `cek` only lists the pending migrations, `update` applies them. It refuses to run if the dev and
-production databases can't be told apart. Production is still migrated with `scripts/db-migrate.sh prod`.
-
 ## Deployment
 
 The app deploys to [Vercel](https://vercel.com) (project `tax-plus-consulting`) from GitHub Actions
@@ -184,8 +161,7 @@ git tag v1.0.0 && git push origin v1.0.0   # release to production
 - The workflow needs the repository secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
 - To roll back, re-run the workflow of the previous tag. Avoid "Promote"/"Instant Rollback" in the dashboard:
   it assigns every production domain, including `dev.`, to that deployment.
-- Preview uses its own database, the Neon branch `dev` (`APP_DATABASE_URL`, see `scripts/set-dev-database.sh`), so CMS
-  edits on dev don't show up in production.
+- Preview and Production share the same Neon database and Blob store, so CMS edits on dev show up in production.
 
 - `vercel.json` pins the Next.js preset and runs functions in `sin1` (Singapore), next to the Neon database in
   `ap-southeast-1`.

@@ -119,67 +119,6 @@ export function outlineIssues(doc: Pick<DocInfo, "headings" | "words">) {
 
 const isInternal = (href: string, host: string) => href.startsWith("/") || href.startsWith("#") || (host !== "" && href.includes(host));
 
-type Add = (id: string, group: Check["group"], status: Status, text: string, extra?: Partial<Check>) => void;
-
-/** Keyword in the SEO title, slug and meta description. */
-function addKeywordPlacement(add: Add, { keyword: kw, title, slug, description }: { keyword: string; title: string; slug: string | null; description: string }) {
-  if (normalize(title).startsWith(normalize(kw))) add("kw-title", "seo", "good", "Keyword ada di awal judul SEO.");
-  else if (has(title, kw)) add("kw-title", "seo", "good", "Keyword ada di judul SEO. Lebih baik lagi bila di awal judul.");
-  else add("kw-title", "seo", "bad", "Keyword belum ada di judul SEO.");
-
-  if (slug !== null) {
-    const slugWords = new Set(normalize(slug).split(" "));
-    if (
-      normalize(kw)
-        .split(" ")
-        .every((w) => slugWords.has(w))
-    )
-      add("kw-slug", "seo", "good", "Keyword ada di slug.");
-    else add("kw-slug", "seo", "ok", `Slug belum memuat keyword. Bila wajar, pakai misalnya "${normalize(kw).replace(/ /g, "-")}".`);
-  }
-
-  if (!description) add("kw-meta", "seo", "bad", "Meta description dan Ringkasan masih kosong.");
-  else if (has(description, kw)) add("kw-meta", "seo", "good", "Keyword ada di meta description.");
-  else add("kw-meta", "seo", "bad", "Keyword belum ada di meta description.");
-}
-
-/** Lengths Google shows in full. */
-function addLengths(add: Add, { title, description, slug, source }: { title: string; description: string; slug: string; source: string }) {
-  if (title.length < 30) add("title-len", "seo", "ok", `Judul SEO ${title.length} karakter. Terlalu pendek; manfaatkan hingga ±60 karakter.`);
-  else if (title.length > 60) add("title-len", "seo", "ok", `Judul SEO ${title.length} karakter. Google biasanya memotong setelah ±60 karakter.`);
-  else add("title-len", "seo", "good", `Panjang judul SEO pas (${title.length} karakter).`);
-
-  const dl = description.length;
-  if (dl === 0) add("meta-len", "seo", "bad", "Meta description kosong.");
-  else if (dl < 120) add("meta-len", "seo", "ok", `${source} ${dl} karakter. Terlalu pendek; idealnya 140–160.`);
-  else if (dl > 160) add("meta-len", "seo", "ok", `${source} ${dl} karakter. Akan terpotong di Google; idealnya 140–160.`);
-  else add("meta-len", "seo", dl >= 140 ? "good" : "ok", `${source} ${dl} karakter${dl >= 140 ? ". Pas." : "; idealnya 140–160."}`);
-
-  if (slug.length > 75) add("slug-len", "seo", "ok", `Slug ${slug.length} karakter. Persingkat agar alamatnya mudah dibaca.`);
-}
-
-export type KeywordUse = { name: string; href: string; focusKeyword: string };
-
-/** Checks for a page of the site (menu "Page"), whose texts are not edited here. `title` is the full Google title. */
-export function analyzePage(input: { title: string; metaDescription: string; focusKeyword: string; slug: string; slugLocked: boolean; others: KeywordUse[] }): Check[] {
-  const checks: Check[] = [];
-  const add: Add = (id, group, status, text, extra) => checks.push({ id, group, status, text, ...extra });
-  const kw = input.focusKeyword.trim();
-  const description = input.metaDescription.trim();
-  if (!kw) add("kw", "seo", "bad", "Keyword target belum diisi. Pemeriksaan keyword baru berjalan setelah diisi.");
-  else {
-    addKeywordPlacement(add, { keyword: kw, title: input.title, slug: input.slugLocked ? null : input.slug, description });
-    const reused = input.others.filter((o) => o.focusKeyword && normalize(o.focusKeyword) === normalize(kw));
-    if (reused.length)
-      add("kw-reuse", "seo", "ok", "Keyword ini sudah dipakai halaman lain, sehingga keduanya bersaing di Google. Pilih keyword lain.", {
-        links: reused.map((o) => ({ title: o.name, href: o.href })),
-      });
-    else add("kw-reuse", "seo", "good", "Keyword belum dipakai halaman atau artikel lain.");
-  }
-  addLengths(add, { title: input.title, description, slug: input.slug, source: "Meta deskripsi" });
-  return checks;
-}
-
 export function analyze(input: SeoInput): Check[] {
   const doc = readDoc(input.body);
   const checks: Check[] = [];
@@ -192,8 +131,19 @@ export function analyze(input: SeoInput): Check[] {
   if (!kw) {
     add("kw", "seo", "bad", "Keyword target belum diisi. Wajib diisi sebelum terbit, dan pemeriksaan keyword baru berjalan setelah diisi.");
   } else {
-    addKeywordPlacement(add, { keyword: kw, title: input.seoTitle || input.title, slug: input.slug, description });
+    const titleText = input.seoTitle || input.title;
+    if (normalize(titleText).startsWith(normalize(kw))) add("kw-title", "seo", "good", "Keyword ada di awal judul SEO.");
+    else if (has(titleText, kw)) add("kw-title", "seo", "good", "Keyword ada di judul SEO. Lebih baik lagi bila di awal judul.");
+    else add("kw-title", "seo", "bad", "Keyword belum ada di judul SEO.");
+
     const kwWords = normalize(kw).split(" ");
+    const slugWords = new Set(normalize(input.slug).split(" "));
+    if (kwWords.every((w) => slugWords.has(w))) add("kw-slug", "seo", "good", "Keyword ada di slug.");
+    else add("kw-slug", "seo", "ok", `Slug belum memuat keyword. Bila wajar, pakai misalnya "${normalize(kw).replace(/ /g, "-")}".`);
+
+    if (!description) add("kw-meta", "seo", "bad", "Meta description dan Ringkasan masih kosong.");
+    else if (has(description, kw)) add("kw-meta", "seo", "good", "Keyword ada di meta description.");
+    else add("kw-meta", "seo", "bad", "Keyword belum ada di meta description.");
 
     const intro = doc.paragraphs[0] ?? "";
     if (has(intro, kw)) add("kw-intro", "seo", "good", "Keyword ada di paragraf pembuka.");
@@ -241,7 +191,18 @@ export function analyze(input: SeoInput): Check[] {
   }
 
   /* ---------- Search appearance ---------- */
-  addLengths(add, { title, description, slug: input.slug, source: input.metaDescription.trim() ? "Meta description" : "Ringkasan (meta description kosong)" });
+  if (title.length < 30) add("title-len", "seo", "ok", `Judul SEO ${title.length} karakter. Terlalu pendek; manfaatkan hingga ±60 karakter.`);
+  else if (title.length > 60) add("title-len", "seo", "ok", `Judul SEO ${title.length} karakter. Google biasanya memotong setelah ±60 karakter.`);
+  else add("title-len", "seo", "good", `Panjang judul SEO pas (${title.length} karakter).`);
+
+  const dl = description.length;
+  const source = input.metaDescription.trim() ? "Meta description" : "Ringkasan (meta description kosong)";
+  if (dl === 0) add("meta-len", "seo", "bad", "Meta description kosong.");
+  else if (dl < 120) add("meta-len", "seo", "ok", `${source} ${dl} karakter. Terlalu pendek; idealnya 140–160.`);
+  else if (dl > 160) add("meta-len", "seo", "ok", `${source} ${dl} karakter. Akan terpotong di Google; idealnya 140–160.`);
+  else add("meta-len", "seo", dl >= 140 ? "good" : "ok", `${source} ${dl} karakter${dl >= 140 ? ". Pas." : "; idealnya 140–160."}`);
+
+  if (input.slug.length > 75) add("slug-len", "seo", "ok", `Slug ${input.slug.length} karakter. Persingkat agar alamatnya mudah dibaca.`);
 
   /* ---------- Content ---------- */
   if (doc.words < 150) add("length", "seo", "bad", `Isi artikel ${doc.words} kata. Terlalu tipis; tulis minimal 300 kata.`);

@@ -35,7 +35,6 @@ export function DownloadForm({
   officeEmail,
   officeWhatsapp,
   waHref,
-  privacyHref,
 }: {
   slug: string;
   title: string;
@@ -45,7 +44,6 @@ export function DownloadForm({
   officeEmail: string;
   officeWhatsapp: string;
   waHref: string;
-  privacyHref: string;
 }) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [errors, setErrors] = useState<DownloadFieldErrors>({});
@@ -180,7 +178,7 @@ export function DownloadForm({
           <input type="checkbox" name="consentData" {...described("consentData")} />
           <span>
             Saya setuju nama dan email saya diproses TaxPlus untuk mengirim file ini, sesuai{" "}
-            <Link href={privacyHref} target="_blank">
+            <Link href={routes.privacy} target="_blank">
               Kebijakan Privasi
             </Link>
             . <b>Wajib.</b>

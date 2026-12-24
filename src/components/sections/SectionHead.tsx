@@ -10,7 +10,6 @@ export function SectionHead({
   variant,
   left = false,
   pills = false,
-  as: Heading = "h2",
 }: {
   title: React.ReactNode;
   sub?: React.ReactNode;
@@ -18,21 +17,17 @@ export function SectionHead({
   left?: boolean;
   /** Renders `sub` as a row of navy pills (Cara kerja). */
   pills?: boolean;
-  as?: "h1" | "h2";
 }) {
   const cls = ["sec-head", variant, left && "left", pills && "pills"].filter(Boolean).join(" ");
   return (
     <div className={cls}>
-      <Heading className={variant ? `hl ${variant}` : "hl"}>
+      <h2 className={variant ? `hl ${variant}` : "hl"}>
         <span>{title}</span>
-      </Heading>
+      </h2>
       {sub && (pills ? <div className="sh-sub">{sub}</div> : <p className="sh-sub">{sub}</p>)}
     </div>
   );
 }
-
-/** Texts a landing page can replace; missing = the usual ones. */
-export type SectionText = { title?: string; sub?: string };
 
 /** Larger highlighted heading without subtitle (team blocks). */
 export function HighlightTitle({ children, small = false }: { children: React.ReactNode; small?: boolean }) {

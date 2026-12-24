@@ -21,24 +21,13 @@ const pages: [string, string][] = [
 const replaced: [string, string][] = [
   ["/spesialisasi", "/layanan"],
   ["/artikel/sp2dk-apa-yang-harus-dilakukan", "/artikel/sp2dk-14-hari"],
-  ["/artikel/pt-cv-tidak-lagi-pph-final-0-5-persen", "/artikel/tarif-final-pt-dan-cv"],
+  ["/artikel/pt-cv-tidak-lagi-pph-final-0-5-persen", "/artikel/umkm-pt-cv-pembukuan"],
   ["/artikel/pajak-endorse-dan-royalti", "/artikel"],
-];
-
-/** Articles whose slug was changed in the CMS before it added redirects itself (table cms_redirects). */
-const renamed: [string, string][] = [
-  ["/artikel/pph-ter-desember", "/artikel/pph-21-desember"],
-  ["/artikel/umkm-500-juta", "/artikel/omzet-500-juta-bebas-pajak"],
-  ["/artikel/sphp-pembahasan-akhir", "/artikel/sphp-pemeriksaan-pajak"],
-  ["/artikel/umkm-pt-cv-pembukuan", "/artikel/tarif-final-pt-dan-cv"],
-  ["/artikel/banding-pengadilan-pajak", "/artikel/banding-ke-pengadilan-pajak"],
-  ["/artikel/pph-entertainment", "/artikel/biaya-entertainment"],
-  ["/artikel/keberatan-denda-30", "/artikel/keberatan-pajak"],
 ];
 
 const posts: [string, string][] = [
   ["/menerima-sp2dk-ini-yang-harus-anda-lakukan-dalam-14-hari", "/artikel/sp2dk-14-hari"],
-  ["/pt-dan-cv-tidak-lagi-dapat-pph-final-05-apa-gantinya", "/artikel/tarif-final-pt-dan-cv"],
+  ["/pt-dan-cv-tidak-lagi-dapat-pph-final-05-apa-gantinya", "/artikel/umkm-pt-cv-pembukuan"],
   ["/pajak-endorse-dan-royalti-tiga-hal-yang-paling-sering-terlewat", "/artikel"],
   // Local-SEO posts were not migrated; send readers to the matching page.
   ["/konsultan-pajak-bandung", "/"],
@@ -59,7 +48,7 @@ const forms: [string, string][] = [
 // Next.js matches the encoded request path, so non-ASCII characters (the en dash) must be percent-encoded.
 const encodePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
 
-export const legacyRedirects = [...pages, ...replaced, ...renamed, ...posts, ...forms].map(([source, destination]) => ({
+export const legacyRedirects = [...pages, ...replaced, ...posts, ...forms].map(([source, destination]) => ({
   source: encodePath(source),
   destination,
   permanent: true,
