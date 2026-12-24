@@ -131,8 +131,6 @@ optimistic redirect, every page and Server Action re-checks the session and the 
 - **Storage:** one row per item in `cms_entries` (`data` is JSON), one row per settings group in `cms_settings`.
   Rich text is sanitized on save (`src/modules/cms/sanitize.ts`). Uploads go to Vercel Blob; photos are resized to
   2000 px and converted to WebP in the browser first.
-- **Activity log:** saving an article adds a row to `cms_entry_activity` (who, when, which fields), shown as "Riwayat
-  aktivitas" on its edit screen (`src/modules/cms/activity.ts`).
 - **Reading:** pages call the getters in `src/modules/content/data.ts`, built on `"use cache"` + `cacheTag`
   (`src/modules/cms/read.ts`). Saving in the admin calls `updateTag`, so the change is live without a redeploy
   while pages stay prerendered.
