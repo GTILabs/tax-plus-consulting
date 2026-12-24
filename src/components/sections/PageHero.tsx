@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
+import { JsonLd } from "@/components/sections/Faq";
 import { routes } from "@/modules/content/navigation";
+import { breadcrumbJsonLd } from "@/modules/content/seo";
 import { getSite, waLink } from "@/modules/content/data";
 
 type Crumb = { label: string; href?: string };
@@ -49,6 +51,7 @@ export function PageHero({
 }) {
   return (
     <section className="ph-hero">
+      <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <div className={blurPhoto ? "vbg blur" : "vbg"} aria-hidden="true">
         {photo ? (
           <Image src={photo} alt="" fill priority sizes="100vw" style={photoPosition ? { objectPosition: photoPosition } : undefined} />
