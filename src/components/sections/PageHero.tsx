@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
+import { JsonLd } from "@/components/sections/Faq";
+import { breadcrumbJsonLd } from "@/modules/content/seo";
 import { getSite, waLink } from "@/modules/content/data";
 import { getPageLinks, type Page } from "@/modules/pages/service";
 
@@ -50,6 +52,7 @@ export async function PageHero({
   const links = await getPageLinks();
   return (
     <section className="ph-hero">
+      <JsonLd data={breadcrumbJsonLd(crumbs, links.home.title)} />
       <div className={blurPhoto ? "vbg blur" : "vbg"} aria-hidden="true">
         {photo ? (
           <Image src={photo} alt="" fill priority sizes="100vw" style={photoPosition ? { objectPosition: photoPosition } : undefined} />

@@ -1,4 +1,5 @@
-import { SITE_NAME } from "./site";
+import { routes } from "./navigation";
+import { SITE_NAME, siteUrl } from "./site";
 
 /** Same separator as the title template in src/app/layout.tsx. */
 export const TITLE_SUFFIX = ` — ${SITE_NAME}`;
@@ -25,4 +26,22 @@ export const serviceSearchTitle = (title: string) => title.trim() + TITLE_SUFFIX
 
 export function articleSearchDescription(article: { excerpt: string; metaDescription?: string }) {
   return (article.metaDescription || article.excerpt).trim();
+}
+
+/**
+ * BreadcrumbList for the visible breadcrumb, starting at Beranda. Google needs a URL on every
+ * item but the last, so menu groups without a page of their own ("FAQ & Unduhan") are left out.
+ */
+export function breadcrumbJsonLd(crumbs: { label: string; href?: string }[], homeLabel = "Beranda") {
+  const items = [{ label: homeLabel, href: routes.home }, ...crumbs].filter((c, i, all) => c.href || i === all.length - 1);
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: c.label,
+      ...(c.href && { item: `${siteUrl}${c.href === "/" ? "" : c.href}` }),
+    })),
+  };
 }
