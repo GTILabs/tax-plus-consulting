@@ -6,6 +6,7 @@ import { getArticles, getServices, getSite, getTeam, serviceWhatsappMessage, waL
 import { routes } from "@/modules/content/navigation";
 import { SITE_NAME, siteUrl } from "@/modules/content/site";
 import { getResources } from "@/modules/resources/data";
+import { getPageLinks } from "@/modules/pages/service";
 import { BackToTop } from "./BackToTop";
 import { GatePanels } from "./GatePanels";
 import { SiteFooter } from "./SiteFooter";
@@ -19,12 +20,12 @@ const AREA_SERVED = ["Kota Bandung", "Kabupaten Bandung", "Kabupaten Bandung Bar
 
 /** Header, footer, photo panels and floating buttons around every public page (also the 404). */
 export async function SiteShell({ children }: { children: React.ReactNode }) {
-  const [site, services, articles, { pioneer }, resources] = await Promise.all([getSite(), getServices(), getArticles(), getTeam(), getResources()]);
+  const [site, services, articles, { pioneer }, resources, links] = await Promise.all([getSite(), getServices(), getArticles(), getTeam(), getResources(), getPageLinks()]);
   /** Opening WhatsApp message per page, so the floating button carries the page's context. */
   const waLinks: Record<string, string> = Object.fromEntries([
     ...services.map((s) => [routes.service(s.slug), waLink(site, serviceWhatsappMessage(s))]),
     ...articles.map((a) => [routes.article(a.slug), waLink(site, articleWhatsappMessage(a))]),
-    [routes.career, waLink(site, "Halo TaxPlus, saya ingin bertanya tentang lowongan.")],
+    [links.career.href, waLink(site, "Halo TaxPlus, saya ingin bertanya tentang lowongan.")],
   ]);
   // Profiles without "taxplus" in the handle or URL are the founder's own (LinkedIn, Threads).
   const isCompanyProfile = (p: (typeof site.social)[number]) => /taxplus/i.test(p.handle + p.url);
@@ -72,7 +73,10 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
       <JsonLd data={organization} />
       <GoogleAnalytics />
       <JourneyTracker />
-      <SiteHeader services={services.map((s) => ({ slug: s.slug, name: s.name, description: s.subtitle }))} consultHref={waLink(site, site.messages.freeConsult)}
+      <SiteHeader
+        links={links}
+        services={services.map((s) => ({ slug: s.slug, name: s.name, description: s.subtitle }))}
+        consultHref={waLink(site, site.messages.freeConsult)}
         hasResources={resources.length > 0}
       />
       <main id="app">{children}</main>

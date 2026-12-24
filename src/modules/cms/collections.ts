@@ -203,6 +203,11 @@ export const collections = {
       { type: "list", name: "excluded", label: "Tidak termasuk", itemLabel: "poin" },
       { type: "objects", name: "steps", label: "Alur kerja", itemLabel: "langkah", titleField: "title", fields: step },
       { type: "objects", name: "faqs", label: "FAQ layanan", itemLabel: "pertanyaan", titleField: "question", fields: qa },
+      // Edited by the super admin under Page (src/modules/pages); this form keeps the values as they are.
+      { type: "text", name: "focusKeyword", label: "Keyword target", max: 80, group: "seo" },
+      { type: "textarea", name: "metaDescription", label: "Meta deskripsi", max: 320, group: "seo" },
+      { type: "image", name: "shareImage", label: "Gambar saat dibagikan", group: "seo" },
+      { type: "boolean", name: "noindex", label: "Sembunyikan dari Google", group: "seo" },
     ],
   },
   faqCategories: {
