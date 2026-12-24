@@ -122,8 +122,8 @@
 .adm-item-tools{display:inline-flex;gap:4px;flex:none}
 .adm-add{align-self:flex-start;border-style:dashed}
 .adm-objs{display:flex;flex-direction:column;gap:8px}
-.adm-obj{border:1px solid var(--line);border-radius:10px;background:#FAFBFD}
-.adm-obj.invalid{border-color:#F3C2BD}
+.adm details.adm-obj{padding:0;border:1px solid var(--line);border-radius:10px;background:#FAFBFD}
+.adm details.adm-obj.invalid{border-color:#F3C2BD}
 .adm-obj>summary{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;cursor:pointer;list-style:none;color:var(--ink)}
 .adm-obj>summary::-webkit-details-marker{display:none}
 .adm-obj-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}

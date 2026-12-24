@@ -44,7 +44,7 @@ export type ColorField = Base & { type: "color" };
 export type ImageField = Base & { type: "image"; alt?: boolean };
 export type FileField = Base & { type: "file"; accept?: string };
 export type ListField = Base & { type: "list"; itemLabel?: string };
-export type ObjectsField = Base & { type: "objects"; fields: readonly LeafField[]; itemLabel?: string; titleField?: string };
+export type ObjectsField = Base & { type: "objects"; fields: readonly LeafField[]; itemLabel?: string; titleField?: string; /** Select whose option names the item while titleField is empty. */ titleFallback?: string };
 
 export type LeafField =
   | TextField
