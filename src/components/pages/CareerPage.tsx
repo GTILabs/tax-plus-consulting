@@ -1,36 +1,23 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import { FlowSteps } from "@/components/sections/FlowSection";
-import { Mark, PageHero } from "@/components/sections/PageHero";
+import { PageHero, PageTitle } from "@/components/sections/PageHero";
 import { SectionHead } from "@/components/sections/SectionHead";
 import { Icon } from "@/components/ui/icons";
 import { getCareer, getJobs, getSite, waLink } from "@/modules/content/data";
-import { routes } from "@/modules/content/navigation";
 import { mailtoLink } from "@/modules/content/site";
+import { getPage } from "@/modules/pages/service";
 
-export const metadata: Metadata = {
-  title: "Karier",
-  description:
-    "Tumbuh bersama TaxPlus Consulting. Lowongan Sales Marketing dan Program Magang Pajak & Akuntansi di Bandung, belajar langsung dari praktisi berizin.",
-  alternates: { canonical: routes.career },
-};
-
-export default async function CareerPage() {
+export async function CareerPage() {
+  const page = await getPage("career");
   const [site, career, jobOpenings] = await Promise.all([getSite(), getCareer(), getJobs()]);
   const { careerPerks, recruitmentSteps, applicationSubject } = career;
   const applyHref = mailtoLink(site.contact.email, applicationSubject || undefined);
   return (
     <>
       <PageHero
-        crumbs={[{ label: "Karier" }]}
+        crumbs={[{ label: page.title }]}
         kicker="Karier di TaxPlus"
-        title={
-          <>
-            Tumbuh bersama{" "}
-            <br />
-            <Mark>TaxPlus.</Mark>
-          </>
-        }
+        title={<PageTitle page={page} />}
         sub="Kami mencari orang yang teliti, mau belajar, dan siap mendampingi klien dari kantor pajak sampai ruang sidang."
         photo="/images/photos/team/karier-hero.webp"
         photoPosition="50% 30%"

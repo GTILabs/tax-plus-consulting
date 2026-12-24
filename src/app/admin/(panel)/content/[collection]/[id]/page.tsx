@@ -24,7 +24,7 @@ export default async function EditEntryPage({ params, searchParams }: PageProps<
   const data = { ...emptyData(def.fields), ...(entry.data as Record<string, unknown>) };
   const fields = await withLiveOptions(def.fields, data);
   const title = String(data[def.titleField] ?? "") || `Edit ${def.singular}`;
-  const href = entry.status === "published" ? publicUrlFor(collection, entry.slug) : null;
+  const href = entry.status === "published" ? await publicUrlFor(collection, entry.slug) : null;
   const { saved } = await searchParams;
   return (
     <>

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ArticleCard } from "@/components/articles/ArticleCard";
 import { DownloadForm } from "@/components/resources/DownloadForm";
 import { PageHero } from "@/components/sections/PageHero";
@@ -9,7 +8,11 @@ import { SectionHead } from "@/components/sections/SectionHead";
 import { articleCardData } from "@/modules/content/articles";
 import { getArticles, getService, getSite, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
+import { getPageLinks, redirectOr404 } from "@/modules/pages/service";
 import { getDeliverySettings, getResource, getResources, versionLabel } from "@/modules/resources/data";
+
+/** The first visit to an address waits for its page, so redirects and 404s are sent with their real status. */
+export const ensureStatic = "navigation";
 
 /** Cache Components needs at least one param; before any file is published the placeholder renders a 404. */
 export async function generateStaticParams() {
@@ -34,13 +37,15 @@ export async function generateMetadata({ params }: PageProps<"/unduhan/[slug]">)
 }
 
 export default async function ResourcePage({ params }: PageProps<"/unduhan/[slug]">) {
-  const r = await getResource((await params).slug);
-  if (!r) notFound();
-  const [site, { delivery }, articles, service] = await Promise.all([
+  const { slug } = await params;
+  const r = await getResource(slug);
+  if (!r) return redirectOr404(routes.resource(slug));
+  const [site, { delivery }, articles, service, links] = await Promise.all([
     getSite(),
     getDeliverySettings(),
     getArticles(),
     r.service ? getService(r.service) : undefined,
+    getPageLinks(),
   ]);
   const related = r.articles.flatMap((slug) => articles.find((a) => a.slug === slug) ?? []).slice(0, 3);
   const version = versionLabel(r.versionDate);
@@ -91,6 +96,7 @@ export default async function ResourcePage({ params }: PageProps<"/unduhan/[slug
               officeEmail={site.contact.email}
               officeWhatsapp={site.contact.whatsappDisplay}
               waHref={waLink(site, `Halo TaxPlus, saya baru mengunduh ${r.title} dan ingin konsultasi.`)}
+              privacyHref={links.privacy.href}
             />
           </aside>
         </div>

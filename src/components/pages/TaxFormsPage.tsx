@@ -1,33 +1,20 @@
-import type { Metadata } from "next";
 import { CtaBand } from "@/components/sections/CtaBand";
-import { Mark, PageHero } from "@/components/sections/PageHero";
+import { PageHero, PageTitle } from "@/components/sections/PageHero";
 import { downloadHref } from "@/modules/cms/files";
 import { getSite, getTaxForms, waLink } from "@/modules/content/data";
-import { routes } from "@/modules/content/navigation";
+import { getPage } from "@/modules/pages/service";
 
-export const metadata: Metadata = {
-  title: "Formulir Pajak",
-  description:
-    "Unduh formulir pajak: pendaftaran NPWP orang pribadi dan badan, SPT Tahunan 1770, 1770 S, 1771, serta bukti potong PPh 21 (1721 A1).",
-  alternates: { canonical: routes.forms },
-};
-
-export default async function TaxFormsPage() {
+export async function TaxFormsPage() {
+  const page = await getPage("forms");
   const [site, all] = await Promise.all([getSite(), getTaxForms()]);
   const taxForms = all.flatMap((f) => (f.file ? [{ ...f, file: f.file }] : []));
   const groups = [...new Set(taxForms.map((f) => f.group))];
   return (
     <>
       <PageHero
-        crumbs={[{ label: "Formulir Pajak" }]}
-        kicker="Formulir Pajak"
-        title={
-          <>
-            Formulir pajak yang{" "}
-            <br />
-            <Mark>paling sering dicari.</Mark>
-          </>
-        }
+        crumbs={[{ label: page.title }]}
+        kicker={page.title}
+        title={<PageTitle page={page} />}
         sub="Pendaftaran NPWP, SPT Tahunan, dan bukti potong PPh 21, siap diunduh."
       />
       <section>

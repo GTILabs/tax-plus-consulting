@@ -25,7 +25,7 @@ const replaced: [string, string][] = [
   ["/artikel/pajak-endorse-dan-royalti", "/artikel"],
 ];
 
-/** Articles whose slug was changed in the CMS. The CMS does not add redirects itself, so list a changed slug here. */
+/** Articles whose slug was changed in the CMS before it added redirects itself (table cms_redirects). */
 const renamed: [string, string][] = [
   ["/artikel/pph-ter-desember", "/artikel/pph-21-desember"],
   ["/artikel/umkm-500-juta", "/artikel/omzet-500-juta-bebas-pajak"],

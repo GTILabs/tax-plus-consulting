@@ -1,33 +1,23 @@
 import type { Metadata } from "next";
 import { ArticleBrowser } from "@/components/articles/ArticleBrowser";
 import { DownloadSection } from "@/components/sections/DownloadSection";
-import { Mark, PageHero } from "@/components/sections/PageHero";
+import { PageHero, PageTitle } from "@/components/sections/PageHero";
 import { SocialSection } from "@/components/sections/SocialSection";
 import { articleCardData } from "@/modules/content/articles";
 import { getArticleCategories, getArticles, getSite, waLink } from "@/modules/content/data";
-import { routes } from "@/modules/content/navigation";
+import { getPage, pageMetadata } from "@/modules/pages/service";
 
-export const metadata: Metadata = {
-  title: "Artikel Pajak",
-  description:
-    "Ringkasan regulasi pajak terbaru, panduan Coretax, dan pelajaran dari kasus pemeriksaan dan sengketa pajak dari tim TaxPlus Consulting.",
-  alternates: { canonical: routes.articles },
-};
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("articles");
 
 export default async function ArticlesPage() {
+  const page = await getPage("articles");
   const [site, articles] = await Promise.all([getSite(), getArticles()]);
   return (
     <>
       <PageHero
-        crumbs={[{ label: "Artikel" }]}
+        crumbs={[{ label: page.title }]}
         kicker="Artikel & Insight"
-        title={
-          <>
-            Aturan pajak,{" "}
-            <br />
-            <Mark>dijelaskan singkat.</Mark>
-          </>
-        }
+        title={<PageTitle page={page} />}
         sub="Ringkasan regulasi terbaru, panduan Coretax, dan pelajaran dari kasus pemeriksaan dan sengketa."
         photo="/images/photos/team/team-10.jpg"
         photoPosition="50% 25%"

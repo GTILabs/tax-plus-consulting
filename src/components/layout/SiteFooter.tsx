@@ -7,6 +7,7 @@ import { getServices, getSite, telLink, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 import { indexable } from "@/modules/content/site";
 import { getResources } from "@/modules/resources/data";
+import { getPageLinks } from "@/modules/pages/service";
 
 /** Cached so pages stay prerendered; refreshed with the default cache lifetime. */
 async function currentYear() {
@@ -15,7 +16,7 @@ async function currentYear() {
 }
 
 export async function SiteFooter() {
-  const [year, site, services, resources] = await Promise.all([currentYear(), getSite(), getServices(), getResources()]);
+  const [year, site, services, resources, links] = await Promise.all([currentYear(), getSite(), getServices(), getResources(), getPageLinks()]);
   const kinds = new Set(resources.map((r) => r.kind));
   const { licenses } = site;
   const legalChips = [
@@ -49,17 +50,17 @@ export async function SiteFooter() {
           </div>
           <div>
             <h4>FAQ &amp; Unduhan</h4>
-            <Link href={routes.faq}>FAQ</Link>
-            <Link href={routes.forms}>Formulir Pajak</Link>
+            <Link href={links.faq.href}>{links.faq.title}</Link>
+            <Link href={links.forms.href}>{links.forms.title}</Link>
             {kinds.has("Formulir") && <Link href={`${routes.resources}#formulir`}>Formulir</Link>}
             {kinds.has("Kertas kerja") && <Link href={`${routes.resources}#kertas-kerja`}>Kertas Kerja</Link>}
           </div>
           <div>
             <h4>Perusahaan</h4>
-            <Link href={routes.about}>Tentang Kami</Link>
-            <Link href={routes.career}>Karier</Link>
-            <Link href={routes.articles}>Artikel</Link>
-            <Link href={routes.contact}>Kontak</Link>
+            <Link href={links.about.href}>{links.about.title}</Link>
+            <Link href={links.career.href}>{links.career.title}</Link>
+            <Link href={links.articles.href}>{links.articles.title}</Link>
+            <Link href={links.contact.href}>{links.contact.title}</Link>
           </div>
           <div>
             <h4>Kontak</h4>
@@ -114,7 +115,7 @@ export async function SiteFooter() {
             <span className="dot" />
             <span>Seluruh hak dilindungi</span>
             <span className="dot" />
-            <Link href={routes.privacy}>Kebijakan Privasi</Link>
+            <Link href={links.privacy.href}>{links.privacy.title}</Link>
             {/* Admin sign-in, kept out of the main menu at the client's request. */}
             <span className="dot" />
             <Link href={routes.adminLogin} prefetch={false} rel="nofollow">

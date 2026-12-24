@@ -1,4 +1,5 @@
 import { routes } from "@/modules/content/navigation";
+import { redirectTarget } from "@/modules/pages/service";
 import { authorizeDownload, fileResponse } from "@/modules/resources/service";
 
 /**
@@ -10,6 +11,11 @@ export async function GET(request: Request, ctx: RouteContext<"/unduhan/[slug]/f
   const { slug } = await ctx.params;
   const token = new URL(request.url).searchParams.get("t");
   const auth = await authorizeDownload(slug, token);
+  if (auth.status === 404) {
+    // The file's page moved to another slug: links already emailed still lead to the file.
+    const moved = await redirectTarget(routes.resource(slug));
+    if (moved?.startsWith(routes.resource(""))) return Response.redirect(new URL(`${moved}/file${new URL(request.url).search}`, request.url), 308);
+  }
   if (auth.status === 404) return new Response("File tidak ditemukan.", { status: 404 });
   if (auth.status !== 200) {
     const reason = auth.status === 410 ? "kedaluwarsa" : "tidak-valid";

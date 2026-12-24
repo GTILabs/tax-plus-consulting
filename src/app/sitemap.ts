@@ -3,6 +3,8 @@ import { getEditedAt } from "@/modules/cms/read";
 import { getArticles, getServices } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 import { siteUrl } from "@/modules/content/site";
+import { getPages } from "@/modules/pages/service";
+import type { PageKey } from "@/modules/pages/registry";
 import { getResources } from "@/modules/resources/data";
 
 /**
@@ -10,7 +12,8 @@ import { getResources } from "@/modules/resources/data";
  * Static pages have no stored date, so they go without one rather than claim "today".
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [services, articles, resources, servicesEdited, articlesEdited, resourcesEdited] = await Promise.all([
+  const [pages, services, articles, resources, servicesEdited, articlesEdited, resourcesEdited] = await Promise.all([
+    getPages(),
     getServices(),
     getArticles(),
     getResources(),
@@ -19,20 +22,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getEditedAt("resources"),
   ]);
   const entry = (path: string, lastModified?: string) => ({ url: `${siteUrl}${path === "/" ? "" : path}`, lastModified });
+  /** Pages hidden from Google stay out of the sitemap too. */
+  const page = (key: PageKey, lastModified?: string) => (pages[key].noindex ? [] : [entry(pages[key].href, lastModified)]);
   return [
-    entry(routes.home),
-    entry(routes.about),
-    entry(routes.services),
-    ...services.map((s) => entry(routes.service(s.slug), servicesEdited[s.slug])),
-    entry(routes.articles, articles[0]?.publishedAt),
+    ...page("home"),
+    ...page("about"),
+    ...page("services"),
+    ...services.filter((s) => !s.noindex).map((s) => entry(routes.service(s.slug), servicesEdited[s.slug])),
+    ...page("articles", articles[0]?.publishedAt),
     ...articles.map((a) => entry(routes.article(a.slug), latest(articlesEdited[a.slug], a.publishedAt))),
-    entry(routes.career),
-    entry(routes.contact),
-    entry(routes.faq),
-    ...(resources.length ? [entry(routes.resources)] : []),
+    ...page("career"),
+    ...page("contact"),
+    ...page("faq"),
+    ...(resources.length ? page("resources") : []),
     ...resources.map((r) => entry(routes.resource(r.slug), resourcesEdited[r.slug])),
-    entry(routes.forms),
-    entry(routes.privacy),
+    ...page("forms"),
+    ...page("privacy"),
   ];
 }
 

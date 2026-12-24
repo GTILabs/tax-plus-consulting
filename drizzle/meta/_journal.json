@@ -57,6 +57,13 @@
       "when": 1796787483317,
       "tag": "0007_lead_journey",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798122611802,
+      "tag": "0008_pages_redirects",
+      "breakpoints": true
     }
   ]
 }

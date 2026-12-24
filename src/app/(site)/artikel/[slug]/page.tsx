@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ArticleCard, ArticleCover } from "@/components/articles/ArticleCard";
 import { JsonLd } from "@/components/sections/Faq";
 import { SectionHead } from "@/components/sections/SectionHead";
@@ -12,7 +11,11 @@ import { getArticle, getArticleAuthor, getArticles, getSite, waLink } from "@/mo
 import { routes } from "@/modules/content/navigation";
 import { articleSearchDescription, articleSearchTitle, breadcrumbJsonLd } from "@/modules/content/seo";
 import { SITE_NAME, siteUrl } from "@/modules/content/site";
+import { getPageLinks, redirectOr404 } from "@/modules/pages/service";
 import { resourcesForArticle } from "@/modules/resources/data";
+
+/** The first visit to an address waits for its page, so redirects and 404s are sent with their real status. */
+export const ensureStatic = "navigation";
 
 export async function generateStaticParams() {
   return (await getArticles()).map((a) => ({ slug: a.slug }));
@@ -58,8 +61,8 @@ export async function generateMetadata({ params }: PageProps<"/artikel/[slug]">)
 export default async function ArticlePage({ params }: PageProps<"/artikel/[slug]">) {
   const { slug } = await params;
   const [article, all, site, downloads] = await Promise.all([getArticle(slug), getArticles(), getSite(), resourcesForArticle(slug)]);
-  if (!article) notFound();
-  const author = await getArticleAuthor(article.author);
+  if (!article) return redirectOr404(routes.article(slug));
+  const [author, links] = await Promise.all([getArticleAuthor(article.author), getPageLinks()]);
   const organization = {
     "@type": "Organization",
     "@id": `${siteUrl}/#organization`,
@@ -90,7 +93,7 @@ export default async function ArticlePage({ params }: PageProps<"/artikel/[slug]
           name: author.name,
           jobTitle: author.role,
           ...(author.photo && { image: absolute(author.photo.src) }),
-          url: `${siteUrl}${routes.about}`,
+          url: `${siteUrl}${links.about.href}`,
           worksFor: organization,
         }
       : organization,
@@ -105,12 +108,12 @@ export default async function ArticlePage({ params }: PageProps<"/artikel/[slug]
   return (
     <>
       <JsonLd data={jsonLd} />
-      <JsonLd data={breadcrumbJsonLd([{ label: "Artikel", href: routes.articles }, { label: article.title }])} />
+      <JsonLd data={breadcrumbJsonLd([{ label: links.articles.title, href: links.articles.href }, { label: article.title }], links.home.title)} />
       <header className="ar-head">
         <div className="in">
           <div className="ar-wrap">
             <nav className="ar-crumb" aria-label="Breadcrumb">
-              <Link href={routes.home}>Beranda</Link> / <Link href={routes.articles}>Artikel</Link> / {article.category}
+              <Link href={links.home.href}>{links.home.title}</Link> / <Link href={links.articles.href}>{links.articles.title}</Link> / {article.category}
             </nav>
             <span className="tagc">{article.category}</span>
             <h1>{article.title}</h1>
@@ -130,7 +133,7 @@ export default async function ArticlePage({ params }: PageProps<"/artikel/[slug]
                 {author ? (
                   <>
                     Ditulis oleh{" "}
-                    <Link className="ar-author" href={routes.about}>
+                    <Link className="ar-author" href={links.about.href}>
                       {author.name}
                     </Link>
                     <span className="ar-role">, {author.role}</span>
