@@ -100,6 +100,7 @@ export const parts: Record<PartKey, PartDef> = {
             label: "Isi menu",
             itemLabel: "menu",
             titleField: "label",
+            titleFallback: "target",
             fields: [
               ...linkFields,
               {
@@ -168,7 +169,7 @@ export const parts: Record<PartKey, PartDef> = {
         label: "Kolom tautan",
         fields: [
           { type: "text", name: "title", label: "Judul kolom", max: 40 },
-          { type: "objects", name: "items", label: "Tautan", itemLabel: "tautan", titleField: "label", fields: linkFields },
+          { type: "objects", name: "items", label: "Tautan", itemLabel: "tautan", titleField: "label", titleFallback: "target", fields: linkFields },
         ],
       },
       {
