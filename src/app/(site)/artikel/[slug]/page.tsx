@@ -5,11 +5,12 @@ import { notFound } from "next/navigation";
 import { ArticleCard, ArticleCover } from "@/components/articles/ArticleCard";
 import { JsonLd } from "@/components/sections/Faq";
 import { SectionHead } from "@/components/sections/SectionHead";
+import { getEditedAt } from "@/modules/cms/read";
 import { formatArticleDate } from "@/modules/content/article-meta";
 import { ARTICLE_AUTHOR, articleCardData, coverAlt, articleWhatsappMessage, relatedArticles } from "@/modules/content/articles";
 import { getArticle, getArticleAuthor, getArticles, getSite, waLink } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
-import { articleSearchDescription, articleSearchTitle } from "@/modules/content/seo";
+import { articleSearchDescription, articleSearchTitle, breadcrumbJsonLd } from "@/modules/content/seo";
 import { SITE_NAME, siteUrl } from "@/modules/content/site";
 import { resourcesForArticle } from "@/modules/resources/data";
 
@@ -19,6 +20,12 @@ export async function generateStaticParams() {
 
 /** Uploaded covers are absolute Blob URLs; launch covers live under /public. */
 const absolute = (src: string) => (src.startsWith("/") ? `${siteUrl}${src}` : src);
+
+/** The last CMS edit when it is later than the publish date (same rule as the sitemap's lastmod). */
+async function modifiedAt(article: { slug: string; publishedAt: string }) {
+  const edited = (await getEditedAt("articles"))[article.slug];
+  return edited && edited > article.publishedAt ? edited : article.publishedAt;
+}
 
 export async function generateMetadata({ params }: PageProps<"/artikel/[slug]">): Promise<Metadata> {
   const article = await getArticle((await params).slug);
@@ -40,6 +47,7 @@ export async function generateMetadata({ params }: PageProps<"/artikel/[slug]">)
       title: article.seoTitle || article.title,
       description,
       publishedTime: article.publishedAt,
+      modifiedTime: await modifiedAt(article),
       authors: [author?.name ?? ARTICLE_AUTHOR],
       images: [image],
     },
@@ -65,6 +73,7 @@ export default async function ArticlePage({ params }: PageProps<"/artikel/[slug]
     headline: article.title,
     description: articleSearchDescription(article),
     datePublished: article.publishedAt,
+    dateModified: await modifiedAt(article),
     ...(article.focusKeyword && {
       keywords: [article.focusKeyword, ...(article.relatedKeywords ?? [])].join(", "),
     }),
@@ -96,6 +105,7 @@ export default async function ArticlePage({ params }: PageProps<"/artikel/[slug]
   return (
     <>
       <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbJsonLd([{ label: "Artikel", href: routes.articles }, { label: article.title }])} />
       <header className="ar-head">
         <div className="in">
           <div className="ar-wrap">
