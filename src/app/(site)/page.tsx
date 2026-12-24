@@ -13,9 +13,10 @@ import { SectionHead } from "@/components/sections/SectionHead";
 import { SectorSection } from "@/components/sections/SectorSection";
 import { ServiceBoxes } from "@/components/sections/ServiceCards";
 import { SocialSection } from "@/components/sections/SocialSection";
+import { StatsRow } from "@/components/sections/StatsRow";
 import { TeamSection } from "@/components/sections/TeamSection";
 import { WhySection } from "@/components/sections/WhySection";
-import { Icon, SolidStar } from "@/components/ui/icons";
+import { Icon } from "@/components/ui/icons";
 import { showStagingContent } from "@/components/ui/StagingNote";
 import { articleCardData } from "@/modules/content/articles";
 import { getArticles, getHome, getSite, waLink, type Site } from "@/modules/content/data";
@@ -116,18 +117,6 @@ function HeroVideo({ site }: { site: Site }) {
   );
 }
 
-/** "10+" with the plus in yellow. */
-function StatValue({ value }: { value: string }) {
-  return value.endsWith("+") ? (
-    <span className="st-num">
-      {value.slice(0, -1)}
-      <i>+</i>
-    </span>
-  ) : (
-    value
-  );
-}
-
 export default async function HomePage() {
   const [site, home, articles, links] = await Promise.all([getSite(), getHome(), getArticles(), getPageLinks()]);
   const { homeFaqs } = home;
@@ -137,42 +126,7 @@ export default async function HomePage() {
       {/* 1. Hero video */}
       <HeroVideo site={site} />
       {/* 2. Angka */}
-      <div className="in">
-        <div className="stats">
-          <div className="stat">
-            <span className="st-ic">
-              <Icon name="calendar" size={18} />
-            </span>
-            <b>
-              <StatValue value={site.stats.years} />
-            </b>
-            <span className="st-lbl">tahun pengalaman pimpinan</span>
-          </div>
-          <div className="stat">
-            <span className="st-ic">
-              <Icon name="team" size={18} />
-            </span>
-            <b>
-              <StatValue value={site.stats.clients} />
-            </b>
-            <span className="st-lbl">klien dilayani</span>
-          </div>
-          <div className="stat">
-            <span className="st-ic">
-              <Icon name="star" size={18} />
-            </span>
-            <b>
-              {site.rating.score}
-              <span className="st-stars" aria-label="5 dari 5 bintang">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <SolidStar key={n} />
-                ))}
-              </span>
-            </b>
-            <span className="st-lbl">rating Google dari {site.rating.count} ulasan</span>
-          </div>
-        </div>
-      </div>
+      <StatsRow />
       {/* 3. Layanan kami */}
       <section className="soft">
         <div className="in">

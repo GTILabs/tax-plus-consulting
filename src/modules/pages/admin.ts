@@ -6,6 +6,9 @@ import { listEntries } from "@/modules/cms/repo";
 import { getSite } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 import { pageSearchTitle, serviceSearchTitle } from "@/modules/content/seo";
+import type { LandingPageRow } from "@/lib/db/schema";
+import { landingKey } from "@/modules/landing/registry";
+import { listLandingRows } from "@/modules/landing/repo";
 import { pageDefs, pageKeys, type PageKey } from "./registry";
 import { listPageRows } from "./repo";
 import { resolvePages, type Page } from "./service";
@@ -35,7 +38,7 @@ export type AdminPage = {
   noindex: boolean;
   /** Where its texts are edited, for pages with content in another menu. */
   content: { href: string; label: string } | null;
-  source: { type: "page"; page: Page } | { type: "service"; id: string; slug: string; data: ServiceData };
+  source: { type: "page"; page: Page } | { type: "service"; id: string; slug: string; data: ServiceData } | { type: "landing"; row: LandingPageRow };
 };
 
 const contentOf: Partial<Record<PageKey, { href: string; label: string }>> = {
@@ -50,11 +53,11 @@ const contentOf: Partial<Record<PageKey, { href: string; label: string }>> = {
   contact: { href: "/admin/settings/general", label: "Data kontak" },
 };
 
-/** Every page of the site for the admin list, services right under Layanan. Reads the database, not the cache. */
+/** Every page of the site for the admin list, landing pages first, services right under Layanan. Reads the database, not the cache. */
 export async function listAdminPages(): Promise<AdminPage[]> {
-  const [rows, site, services] = await Promise.all([listPageRows(), getSite(), listEntries("services")]);
+  const [rows, site, services, landings] = await Promise.all([listPageRows(), getSite(), listEntries("services"), listLandingRows()]);
   const pages = resolvePages(rows, site);
-  return pageKeys.flatMap((key): AdminPage[] => {
+  const own = pageKeys.flatMap((key): AdminPage[] => {
     const page = pages[key];
     const own: AdminPage = {
       key,
@@ -84,6 +87,21 @@ export async function listAdminPages(): Promise<AdminPage[]> {
       }),
     ];
   });
+  return [
+    ...landings.map(
+      (row): AdminPage => ({
+        key: landingKey(row.id),
+        name: row.title,
+        href: `/${row.slug}`,
+        searchTitle: pageSearchTitle(row.seoTitle || row.title),
+        focusKeyword: row.focusKeyword,
+        noindex: row.noindex,
+        content: null,
+        source: { type: "landing", row },
+      }),
+    ),
+    ...own,
+  ];
 }
 
 /** Keywords of the other pages and the articles, for "keyword sudah dipakai". */

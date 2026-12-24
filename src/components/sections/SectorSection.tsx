@@ -1,15 +1,15 @@
 import { Icon } from "@/components/ui/icons";
 import { getSectors, getSite, waLink } from "@/modules/content/data";
-import { SectionHead } from "./SectionHead";
+import { SectionHead, type SectionText } from "./SectionHead";
 
 /** "Kami paham sektor Anda" (navy): client count + button left, sector cards right. */
-export async function SectorSection() {
+export async function SectorSection({ title = "Kami paham sektor Anda", sub = "Setiap industri punya kebocoran pajaknya sendiri." }: SectionText) {
   const [site, sectors] = await Promise.all([getSite(), getSectors()]);
   return (
     <section className="dark">
       <div className="in sek-wrap">
         <div className="sek-intro">
-          <SectionHead title="Kami paham sektor Anda" sub="Setiap industri punya kebocoran pajaknya sendiri." variant="on-dark" left />
+          <SectionHead title={title} sub={sub} variant="on-dark" left />
           <div className="big">{site.stats.clients}</div>
           <span>klien dari {site.stats.sectors} sektor usaha</span>
           <a

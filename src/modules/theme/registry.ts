@@ -1,5 +1,7 @@
-import type { Field, Option } from "@/modules/cms/fields";
-import { pageDefs, pageKeys } from "@/modules/pages/registry";
+import { html, linkFields, target, url, type Block, type WidgetDef } from "@/modules/builder/widgets";
+import type { Field } from "@/modules/cms/fields";
+
+export type { Block };
 
 /*
  * Theme Builder: what a header, footer and article template can contain. Every widget is a
@@ -9,8 +11,7 @@ import { pageDefs, pageKeys } from "@/modules/pages/registry";
 
 export type PartKey = "header" | "footer" | "post";
 
-export type Block = { id: string; type: string; props: Record<string, unknown> };
-/** Where a template applies; `value` is a page key, category name or article slug. */
+/** Where a template applies; `value` is a page key or "landing-<id>", a category name or an article slug. */
 export type Condition = { type: ConditionType; value: string };
 export type ConditionType = "all" | "page" | "services" | "resources" | "articles" | "category" | "article";
 export type TemplateDoc = {
@@ -22,41 +23,6 @@ export type TemplateDoc = {
   seo: { titlePattern: string; descriptionPattern: string };
 };
 
-export type WidgetDef = {
-  type: string;
-  label: string;
-  fields: readonly Field[];
-  /** Can't be removed: the page is meaningless without it. */
-  required?: boolean;
-  /** At most one per template. */
-  single?: boolean;
-};
-
-/* ---------- Links ---------- */
-
-const linkOptions: Option[] = [
-  ...pageKeys.map((k) => ({ value: `page:${k}`, label: pageDefs[k].title })),
-  { value: "resources#formulir", label: "Unduhan: bagian Formulir" },
-  { value: "resources#kertas-kerja", label: "Unduhan: bagian Kertas Kerja" },
-  { value: "whatsapp", label: "Chat WhatsApp kantor" },
-  { value: "url", label: "Alamat lain (isi di bawah)" },
-];
-const target = { type: "select", name: "target", label: "Menuju ke", options: linkOptions } as const;
-const url = { type: "url", name: "url", label: "Alamat lain", placeholder: "/artikel/… atau https://…", hint: "Hanya dipakai bila pilihan di atas \"Alamat lain\"." } as const;
-const linkFields = [
-  { type: "text", name: "label", label: "Teks", max: 60, hint: "Kosong = judul halaman dari menu Page." },
-  target,
-  url,
-] as const satisfies Field[];
-
-const html: WidgetDef = {
-  type: "html",
-  label: "HTML & CSS sendiri",
-  fields: [
-    { type: "textarea", name: "html", label: "HTML", rows: 8, max: 50000, hint: "Script tidak dijalankan. Iframe hanya dari YouTube, Vimeo, dan Google Maps." },
-    { type: "textarea", name: "css", label: "CSS", rows: 8, max: 50000, hint: "Hanya berlaku di dalam widget ini, jadi tidak mengubah bagian lain." },
-  ],
-};
 const social: WidgetDef = { type: "social", label: "Ikon sosial", single: true, fields: [] };
 
 /* ---------- Parts ---------- */

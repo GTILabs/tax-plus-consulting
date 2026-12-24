@@ -3,6 +3,7 @@ import { getEditedAt } from "@/modules/cms/read";
 import { getArticles, getServices } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 import { siteUrl } from "@/modules/content/site";
+import { getLandingPages } from "@/modules/landing/service";
 import { getPages } from "@/modules/pages/service";
 import type { PageKey } from "@/modules/pages/registry";
 import { getResources } from "@/modules/resources/data";
@@ -12,11 +13,12 @@ import { getResources } from "@/modules/resources/data";
  * Static pages have no stored date, so they go without one rather than claim "today".
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [pages, services, articles, resources, servicesEdited, articlesEdited, resourcesEdited] = await Promise.all([
+  const [pages, services, articles, resources, landings, servicesEdited, articlesEdited, resourcesEdited] = await Promise.all([
     getPages(),
     getServices(),
     getArticles(),
     getResources(),
+    getLandingPages(),
     getEditedAt("services"),
     getEditedAt("articles"),
     getEditedAt("resources"),
@@ -37,6 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(resources.length ? page("resources") : []),
     ...resources.map((r) => entry(routes.resource(r.slug), resourcesEdited[r.slug])),
     ...page("forms"),
+    ...landings.filter((l) => !l.noindex).map((l) => entry(l.href, l.publishedAt)),
     ...page("privacy"),
   ];
 }

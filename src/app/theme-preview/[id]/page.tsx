@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { PreviewBridge } from "@/components/admin/theme/PreviewBridge";
+import { PreviewBridge } from "@/components/admin/builder/PreviewBridge";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { AboutPage } from "@/components/pages/AboutPage";
 import { ArticleView } from "@/components/theme/ArticleView";

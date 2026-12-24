@@ -13,11 +13,13 @@ import { collectionTag, settingsTag } from "@/modules/cms/repo";
 import { getSite } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
 import { siteUrl } from "@/modules/content/site";
+import { listLandingRows } from "@/modules/landing/repo";
 import { putRedirect, recordMove, renameReferences } from "./moves";
 import { isLegacySource, normalizePath } from "./paths";
-import { fieldsFor, isPageKey, pageDefs, RESERVED_SLUGS, serviceFields, SLUG, type PageKey } from "./registry";
+import { fieldsFor, isPageKey, pageDefs, serviceFields, SLUG } from "./registry";
 import { listPageRows, listRedirects, PAGES_TAG, REDIRECTS_TAG } from "./repo";
 import { pageDefaults, resolvePages } from "./service";
+import { pageSlugError } from "./slugs";
 
 const invalid = (fieldErrors: Record<string, string>): SaveResult => ({ ok: false, error: "Periksa kembali isian yang ditandai.", fieldErrors });
 const NO_TABLE = "Database belum diperbarui untuk fitur ini. Jalankan migrasi database terlebih dahulu.";
@@ -47,7 +49,7 @@ export async function savePage(input: { key: string; data: unknown }): Promise<S
   const pages = resolvePages(rows, site);
   const current = pages[key];
   const slug = pageDefs[key].locked ? current.slug : data.slug!;
-  const slugError = slug === current.slug ? null : checkPageSlug(slug, key, pages);
+  const slugError = slug === current.slug ? null : await pageSlugError(slug, { page: key });
   if (slugError) return invalid({ slug: slugError });
 
   // Text equal to the default is stored as null, so it keeps following the default.
@@ -91,15 +93,6 @@ export async function savePage(input: { key: string; data: unknown }): Promise<S
   if (slug !== current.slug) updateTag(REDIRECTS_TAG);
   if (key === "home") updateTag(settingsTag("general"));
   return { ok: true };
-}
-
-function checkPageSlug(slug: string, key: PageKey, pages: ReturnType<typeof resolvePages>) {
-  if (!SLUG.test(slug)) return "Gunakan huruf kecil, angka, dan tanda hubung saja.";
-  if (RESERVED_SLUGS.includes(slug)) return "Alamat ini dipakai sistem. Pilih slug lain.";
-  const other = Object.values(pages).find((p) => p.key !== key && p.slug === slug);
-  if (other) return `Slug ini sudah dipakai halaman ${other.title}.`;
-  if (isLegacySource(`/${slug}`)) return "Alamat ini sudah dipakai redirect dari situs lama. Pilih slug lain.";
-  return null;
 }
 
 /** Saves the SEO and address of a service page; its texts stay in the Layanan menu. */
@@ -151,8 +144,9 @@ export async function saveServiceSeo(input: { id: string; data: unknown }): Prom
 
 /** True when a published page answers at this path, so a redirect from it would never run. */
 async function isLivePath(path: string) {
-  const [rows, site] = await Promise.all([listPageRows(), getSite()]);
+  const [rows, site, landings] = await Promise.all([listPageRows(), getSite(), listLandingRows()]);
   if (Object.values(resolvePages(rows, site)).some((p) => p.href === path)) return true;
+  if (landings.some((l) => l.published && `/${l.slug}` === path)) return true;
   const [, parent, slug, ...rest] = path.split("/");
   const collection = { artikel: "articles", layanan: "services", unduhan: "resources" }[parent];
   if (!collection || !slug || rest.length) return false;
