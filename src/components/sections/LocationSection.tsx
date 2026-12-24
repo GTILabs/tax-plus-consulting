@@ -1,15 +1,15 @@
 import { Icon } from "@/components/ui/icons";
 import { getSite, telLink, waLink } from "@/modules/content/data";
-import { SectionHead } from "./SectionHead";
+import { SectionHead, type SectionText } from "./SectionHead";
 
 /** "Lokasi kantor": Google Maps embed + navy office panel. */
-export async function LocationSection() {
+export async function LocationSection({ title = "Lokasi kantor", sub = "Datang langsung, atau buat janji temu lebih dulu." }: SectionText) {
   const site = await getSite();
   const { contact } = site;
   return (
     <section className="soft loc">
       <div className="in">
-        <SectionHead title="Lokasi kantor" sub="Datang langsung, atau buat janji temu lebih dulu." />
+        <SectionHead title={title} sub={sub} />
         <div className="loc-box">
           <div className="map">
             <iframe

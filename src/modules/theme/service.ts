@@ -3,6 +3,8 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { getArticles } from "@/modules/content/data";
 import { routes } from "@/modules/content/navigation";
+import { landingKey } from "@/modules/landing/registry";
+import { getLandingPages } from "@/modules/landing/service";
 import { isPageKey } from "@/modules/pages/registry";
 import { getPageLinks } from "@/modules/pages/service";
 import { pickTemplate, type Matcher, type Rule } from "./match";
@@ -25,7 +27,7 @@ async function publishedTemplates(part: PartKey): Promise<Live[]> {
 }
 
 async function rulesFor(conditions: Condition[]): Promise<Rule[]> {
-  const [links, articles] = await Promise.all([getPageLinks(), getArticles()]);
+  const [links, articles, landings] = await Promise.all([getPageLinks(), getArticles(), getLandingPages()]);
   return conditions.map((c): Rule => {
     switch (c.type) {
       case "all":
@@ -41,7 +43,7 @@ async function rulesFor(conditions: Condition[]): Promise<Rule[]> {
       case "article":
         return { exact: [routes.article(c.value)], weight: 3 };
       case "page":
-        return { exact: isPageKey(c.value) ? [links[c.value].href] : [], weight: 3 };
+        return { exact: isPageKey(c.value) ? [links[c.value].href] : landings.filter((l) => landingKey(l.id) === c.value).map((l) => l.href), weight: 3 };
     }
   });
 }

@@ -3,12 +3,12 @@ import { Icon, Tick } from "@/components/ui/icons";
 import { consultationTopics } from "@/modules/consultations/topics";
 import { getServices, getSite, waLink } from "@/modules/content/data";
 import { getPageLinks } from "@/modules/pages/service";
-import { SectionHead } from "./SectionHead";
+import { SectionHead, type SectionText } from "./SectionHead";
 
 const promises = ["Konsultasi awal 15 menit tanpa biaya", "Ditangani langsung oleh konsultan pajak berizin", "Kerahasiaan data Anda terjaga"];
 
 /** "Konsultasi gratis" (navy): promises and the urgent-case WhatsApp card left, form right. */
-export async function ConsultSection() {
+export async function ConsultSection({ title = "Konsultasi gratis", sub }: SectionText) {
   const [site, services, links] = await Promise.all([getSite(), getServices(), getPageLinks()]);
   const whatsappHref = waLink(site);
   return (
@@ -16,11 +16,13 @@ export async function ConsultSection() {
       <div className="in split">
         <div className="cs-intro">
           <SectionHead
-            title="Konsultasi gratis"
+            title={title}
             sub={
+              sub ?? (
               <>
                 Ceritakan kebutuhan Anda, kami balas <b className="cs-hl">di hari kerja yang sama</b>.
               </>
+              )
             }
             variant="on-dark"
             left

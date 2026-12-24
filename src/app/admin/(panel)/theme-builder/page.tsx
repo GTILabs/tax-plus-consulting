@@ -4,6 +4,8 @@ import { AddTemplate, TemplateMenu } from "@/components/admin/theme/TemplateActi
 import { PartSketch } from "@/components/admin/theme/PartSketch";
 import { requireAdmin } from "@/modules/admin/session";
 import { getArticles } from "@/modules/content/data";
+import { landingKey } from "@/modules/landing/registry";
+import { listLandingRows } from "@/modules/landing/repo";
 import { getPageLinks } from "@/modules/pages/service";
 import { CONDITION_LABEL, isPartKey, partKeys, parts, type Condition } from "@/modules/theme/registry";
 import { listTemplates, workingDoc, type AdminTemplate } from "@/modules/theme/repo";
@@ -15,11 +17,11 @@ const LATER = ["Single Page", "Archive", "Search Results", "Error 404"];
 
 export default async function ThemeBuilderPage({ searchParams }: PageProps<"/admin/theme-builder">) {
   await requireAdmin("pages");
-  const [{ part }, templates, links, articles] = await Promise.all([searchParams, listTemplates(), getPageLinks(), getArticles()]);
+  const [{ part }, templates, links, articles, landings] = await Promise.all([searchParams, listTemplates(), getPageLinks(), getArticles(), listLandingRows()]);
   const current = isPartKey(part) ? part : null;
 
   const nameOf = (c: Condition) => {
-    if (c.type === "page") return links[c.value as keyof typeof links]?.title ?? c.value;
+    if (c.type === "page") return links[c.value as keyof typeof links]?.title ?? landings.find((l) => landingKey(l.id) === c.value)?.title ?? "halaman yang sudah dihapus";
     if (c.type === "category") return `Kategori ${c.value}`;
     if (c.type === "article") return articles.find((a) => a.slug === c.value)?.title ?? c.value;
     return CONDITION_LABEL[c.type];

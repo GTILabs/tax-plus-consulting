@@ -28,6 +28,7 @@ export async function linkContext() {
     if (item.target === "resources#formulir") return kinds.has("Formulir") ? { href: `${routes.resources}#formulir`, label: own || "Formulir", external: false } : null;
     if (item.target === "resources#kertas-kerja") return kinds.has("Kertas kerja") ? { href: `${routes.resources}#kertas-kerja`, label: own || "Kertas Kerja", external: false } : null;
     if (item.target === "whatsapp") return { href: waLink(site, site.messages.freeConsult), label: own || "Chat WhatsApp", external: true };
+    if (item.target === "consult") return { href: "#konsultasi", label: own || "Konsultasi gratis", external: false };
     return item.url ? { href: item.url, label: own || item.url, external: /^https?:/.test(item.url) } : null;
   }
 
