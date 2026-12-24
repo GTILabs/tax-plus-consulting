@@ -156,6 +156,10 @@ Schema lives in `src/lib/db/schema.ts`; migrations are generated into `drizzle/`
 edit the schema file, run `bun run db:generate`, review the SQL, then `bun run db:migrate`. Apply migrations before
 deploying code that depends on them.
 
+The dev database can also be migrated from GitHub, without Vercel or Neon access: **Actions → Update database dev → Run
+workflow** on `main`. `cek` only lists the pending migrations, `update` applies them. It refuses to run if the dev and
+production databases can't be told apart. Production is still migrated with `scripts/db-migrate.sh prod`.
+
 ## Deployment
 
 The app deploys to [Vercel](https://vercel.com) (project `tax-plus-consulting`) from GitHub Actions
@@ -173,7 +177,8 @@ git tag v1.0.0 && git push origin v1.0.0   # release to production
 - The workflow needs the repository secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
 - To roll back, re-run the workflow of the previous tag. Avoid "Promote"/"Instant Rollback" in the dashboard:
   it assigns every production domain, including `dev.`, to that deployment.
-- Preview and Production share the same Neon database and Blob store, so CMS edits on dev show up in production.
+- Preview uses its own database, the Neon branch `dev` (`APP_DATABASE_URL`, see `scripts/set-dev-database.sh`), so CMS
+  edits on dev don't show up in production.
 
 - `vercel.json` pins the Next.js preset and runs functions in `sin1` (Singapore), next to the Neon database in
   `ap-southeast-1`.
