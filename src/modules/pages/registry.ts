@@ -119,7 +119,7 @@ export type PageLinks = Record<PageKey, { href: string; title: string }>;
 export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** First path segments that belong to the app or to files under /public. */
-export const RESERVED_SLUGS = ["admin", "api", "artikel", "layanan", "unduhan", "formulir", "images", "video", "theme-preview"];
+export const RESERVED_SLUGS = ["admin", "api", "artikel", "layanan", "unduhan", "formulir", "images", "video", "theme-preview", "page-preview"];
 
 /* ---------- Admin form ---------- */
 

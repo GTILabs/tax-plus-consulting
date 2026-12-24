@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import type { Field } from "@/modules/cms/fields";
 import { pageSearchTitle, serviceSearchTitle, TITLE_MAX } from "@/modules/content/seo";
+import { saveLandingSeo } from "@/modules/landing/actions";
 import { savePage, saveServiceSeo } from "@/modules/pages/actions";
 import { useEditorState } from "../cms/Editors";
 import { FieldInput } from "../cms/FieldInput";
@@ -22,8 +23,9 @@ export function PageSeoEditor({
   locked,
   others,
   siteUrl,
+  live = true,
 }: {
-  target: { type: "page"; key: string } | { type: "service"; id: string };
+  target: { type: "page"; key: string } | { type: "service" | "landing"; id: string };
   /** Google title while the SEO title is empty. */
   defaultTitle: string;
   fields: Field[];
@@ -34,6 +36,8 @@ export function PageSeoEditor({
   locked?: string;
   others: KeywordUse[];
   siteUrl: string;
+  /** false = visitors can't open the page yet, so changing the address needs no redirect. */
+  live?: boolean;
 }) {
   const router = useRouter();
   const { data, set, errors, message, dirty, apply } = useEditorState(initial);
@@ -43,7 +47,7 @@ export function PageSeoEditor({
   const parent = href.slice(0, href.lastIndexOf("/") + 1);
   const path = locked ? href : parent + str(data.slug);
   const isHome = target.type === "page" && target.key === "home";
-  const seoTitle = str(data.seoTitle) || defaultTitle;
+  const seoTitle = str(data.seoTitle) || defaultTitle || str(data.title);
   const title = isHome ? seoTitle : target.type === "service" ? serviceSearchTitle(seoTitle) : pageSearchTitle(seoTitle);
   const description = str(data.metaDescription);
   const checks = useMemo(
@@ -53,8 +57,8 @@ export function PageSeoEditor({
 
   const save = () =>
     start(async () => {
-      const result = target.type === "page" ? await savePage({ key: target.key, data }) : await saveServiceSeo({ id: target.id, data });
-      apply(result, path === savedHref ? "Tersimpan dan tampil di situs." : `Tersimpan. Alamat lama ${savedHref} otomatis dialihkan ke ${path}.`);
+      const result = target.type === "page" ? await savePage({ key: target.key, data }) : target.type === "landing" ? await saveLandingSeo({ id: target.id, data }) : await saveServiceSeo({ id: target.id, data });
+      apply(result, !live ? "Tersimpan." : path === savedHref ? "Tersimpan dan tampil di situs." : `Tersimpan. Alamat lama ${savedHref} otomatis dialihkan ke ${path}.`);
       if (result.ok) {
         setSavedHref(path);
         router.refresh();
@@ -73,7 +77,7 @@ export function PageSeoEditor({
         save();
       }}
     >
-      {target.type === "page" && (
+      {target.type !== "service" && (
         <div className="adm-card adm-form">
           {input("title")}
           {input("heading")}
@@ -98,7 +102,7 @@ export function PageSeoEditor({
             {input("slug")}
             <p className="adm-seo-slug">
               Alamat: <code>{path}</code>{" "}
-              {path !== savedHref && (
+              {live && path !== savedHref && (
                 <span className="adm-muted">
                   Setelah disimpan, <code>{savedHref}</code> otomatis dialihkan (301) ke alamat baru.
                 </span>

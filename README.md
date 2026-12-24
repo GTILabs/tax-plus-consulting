@@ -123,6 +123,11 @@ optimistic redirect, every page and Server Action re-checks the session and the 
   reads `published`. Layouts don't know the path, so `TemplateSwitch` picks the header and footer on the client side
   of the prerendered page; the article template is picked on the server. To add a widget: declare it in `registry.ts` and render
   it in `SiteHeader`, `SiteFooter` or `ArticleView`.
+- **Landing pages** (super admin only, `src/modules/landing`): new pages made of blocks in a drag and drop editor
+  (`/admin/pages` → "Halaman baru"). `registry.ts` declares the widgets, `LandingView` renders them, `landing_pages`
+  keeps a `draft` and a `published` version and `landing_versions` the last 30 published ones. Drafts are shown through
+  `/page-preview/[id]`; a published page is served by `[...path]` and listed in the sitemap. Widgets, autosave, undo and
+  the preview are shared with the Theme Builder: `src/modules/builder` and `src/components/admin/builder`.
 - **Storage:** one row per item in `cms_entries` (`data` is JSON), one row per settings group in `cms_settings`.
   Rich text is sanitized on save (`src/modules/cms/sanitize.ts`). Uploads go to Vercel Blob; photos are resized to
   2000 px and converted to WebP in the browser first.
